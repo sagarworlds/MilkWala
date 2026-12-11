@@ -11,7 +11,8 @@ namespace MilkWala.Services.Data
         /// <summary>Result of a payout.</summary>
         /// <param name="Supplier">The farmer after the payment.</param>
         /// <param name="PurchasesSettled">How many purchases are now fully paid because of this payment.</param>
-        public sealed record PayoutResult(FarmerSupplier Supplier, int PurchasesSettled);
+        /// <param name="Payment">The history entry recorded for this payment.</param>
+        public sealed record PayoutResult(FarmerSupplier Supplier, int PurchasesSettled, SupplierPayment Payment);
 
         /// <summary>Registers a farmer.</summary>
         /// <exception cref="BusinessRuleException">A required field is missing/invalid or the mobile is already registered.</exception>
@@ -59,7 +60,7 @@ namespace MilkWala.Services.Data
         /// </summary>
         /// <exception cref="RecordNotFoundException">The farmer does not exist.</exception>
         /// <exception cref="BusinessRuleException">The amount is not positive or exceeds what is owed.</exception>
-        public static PayoutResult Pay(SQLiteConnection connection, int supplierId, decimal amount)
+        public static PayoutResult Pay(SQLiteConnection connection, int supplierId, decimal amount, DateTime? paidAt = null)
         {
             if (amount <= 0)
                 throw new BusinessRuleException(Strings.ErrPaymentPositive);
@@ -98,7 +99,18 @@ namespace MilkWala.Services.Data
             connection.Update(supplier);
             SyncQueueWriter.Enqueue(connection, supplier, SyncOperation.Update);
 
-            return new PayoutResult(supplier, settled);
+            var payment = new SupplierPayment
+            {
+                SupplierId = supplier.Id,
+                SupplierName = supplier.Name,
+                Amount = amount,
+                PurchasesSettled = settled,
+                Date = paidAt ?? DateTime.Now
+            };
+            connection.Insert(payment);
+            SyncQueueWriter.Enqueue(connection, payment, SyncOperation.Insert);
+
+            return new PayoutResult(supplier, settled, payment);
         }
     }
 }

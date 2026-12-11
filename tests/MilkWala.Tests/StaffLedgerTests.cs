@@ -65,4 +65,63 @@ public class StaffLedgerTests
         Assert.Equal(UserRole.DeliveryBoy, db.Connection.Get<User>(staff.Id).Role);
         Assert.Equal(2, db.Count<User>());
     }
+
+    // ---- SetActive
+
+    private static User SetActive(TestDb db, int userId, bool active)
+    {
+        User user = null!;
+        db.InTransaction(c => user = StaffLedger.SetActive(c, userId, active));
+        return user;
+    }
+
+    [Fact]
+    public void A_person_with_no_routes_can_be_deactivated_and_brought_back()
+    {
+        using var db = new TestDb();
+        var ravi = Add(db);
+
+        SetActive(db, ravi.Id, false);
+        Assert.False(db.Connection.Get<User>(ravi.Id).IsActive);
+
+        SetActive(db, ravi.Id, true);
+        Assert.True(db.Connection.Get<User>(ravi.Id).IsActive);
+        Assert.Equal(3, db.Connection.Table<SyncQueueItem>().Count()); // add + deactivate + reactivate
+    }
+
+    [Fact]
+    public void A_person_who_still_runs_a_route_cannot_be_deactivated()
+    {
+        using var db = new TestDb();
+        var ravi = Add(db);
+        db.InTransaction(c => RouteLedger.AddRoute(c, "Route A", "Sector 14", ravi.Id));
+
+        var ex = Assert.Throws<BusinessRuleException>(() => SetActive(db, ravi.Id, false));
+
+        Assert.Contains("Ravi Kumar", ex.Message);
+        Assert.Contains("1 route", ex.Message);
+        Assert.True(db.Connection.Get<User>(ravi.Id).IsActive);
+    }
+
+    [Fact]
+    public void Setting_the_state_a_person_already_has_queues_nothing()
+    {
+        using var db = new TestDb();
+        var ravi = Add(db);
+        int queued = db.Connection.Table<SyncQueueItem>().Count();
+
+        SetActive(db, ravi.Id, true);
+
+        Assert.Equal(queued, db.Connection.Table<SyncQueueItem>().Count());
+    }
+
+    [Fact]
+    public void Only_delivery_staff_can_be_switched_and_unknown_accounts_are_reported()
+    {
+        using var db = new TestDb();
+        var vendor = db.AddUser("Owner", UserRole.Vendor, "9000000001");
+
+        Assert.Throws<BusinessRuleException>(() => SetActive(db, vendor.Id, false));
+        Assert.Throws<RecordNotFoundException>(() => SetActive(db, 999, false));
+    }
 }

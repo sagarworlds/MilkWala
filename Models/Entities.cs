@@ -225,6 +225,20 @@ namespace MilkWala.Models
         public decimal OutstandingPayout { get; set; } = 0.0m;
     }
 
+    [Table("SupplierPayments")]
+    public class SupplierPayment
+    {
+        [PrimaryKey, AutoIncrement]
+        public int Id { get; set; }
+        [Indexed]
+        public int SupplierId { get; set; }
+        public string SupplierName { get; set; } = string.Empty;
+        public decimal Amount { get; set; }
+        /// <summary>How many purchases this payment finished paying off.</summary>
+        public int PurchasesSettled { get; set; }
+        public DateTime Date { get; set; } = DateTime.Now;
+    }
+
     [Table("MilkProcurement")]
     public class MilkProcurement
     {

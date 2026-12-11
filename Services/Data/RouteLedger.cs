@@ -36,6 +36,31 @@ namespace MilkWala.Services.Data
             return route;
         }
 
+        /// <summary>Renames a route and/or changes the area it covers.</summary>
+        /// <exception cref="RecordNotFoundException">The route does not exist.</exception>
+        /// <exception cref="BusinessRuleException">The name is empty or another route already uses it.</exception>
+        public static DeliveryRoute Update(SQLiteConnection connection, int routeId, string name, string area)
+        {
+            var route = connection.Find<DeliveryRoute>(routeId)
+                ?? throw new RecordNotFoundException(nameof(DeliveryRoute), routeId);
+
+            name = (name ?? string.Empty).Trim();
+            if (name.Length == 0)
+                throw new BusinessRuleException(Strings.ErrEnterRouteName);
+
+            // Keeping the route's own name is fine; only another route's name is a clash.
+            var clash = connection.Table<DeliveryRoute>().ToList()
+                .Any(r => r.Id != routeId && string.Equals(r.RouteName.Trim(), name, StringComparison.OrdinalIgnoreCase));
+            if (clash)
+                throw new BusinessRuleException(string.Format(Strings.FmtErrRouteExists, name));
+
+            route.RouteName = name;
+            route.AreaDescription = (area ?? string.Empty).Trim();
+            connection.Update(route);
+            SyncQueueWriter.Enqueue(connection, route, SyncOperation.Update);
+            return route;
+        }
+
         /// <summary>Gives the route to a delivery person, or takes it off everyone with id 0.</summary>
         /// <exception cref="RecordNotFoundException">The route does not exist.</exception>
         /// <exception cref="BusinessRuleException">The user is not an active delivery person.</exception>

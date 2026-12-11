@@ -27,9 +27,9 @@
 - **Control Center Hub**: Real-time business KPIs (Total Customers, Today's Deliveries, Collections, Outstanding Dues).
 - **Customer Directory**: Add customers (with their daily milk subscription and route), edit their details, milk, quantity and route, activate or deactivate them. New customers start with an empty wallet and log in with their mobile number.
 - **Delivery Management**: Daily delivery checklist with 1-tap `Delivered` / `Skipped` marking and GPS/proof options.
-- **Farmer Procurement & Fat% Ledger**: Log raw milk purchases from farmers, test **Fat %** and **SNF %**, calculate rates automatically (`Base ₹35 + Fat% * ₹2.0`), add farmers, and pay them (oldest purchases are settled first).
+- **Farmer Procurement & Fat% Ledger**: Log raw milk purchases from farmers, test **Fat %** and **SNF %**, calculate rates automatically (`Base ₹35 + Fat% * ₹2.0`), add farmers, and pay them (oldest purchases are settled first). Every payment is kept in a payment history, newest first.
 - **Inventory & Expense Manager**: Track morning/evening stock balance against distributed milk, and record operational expenses (Fuel, Salary, Packaging, Maintenance).
-- **Routes & Delivery Staff**: Add routes, add delivery people (they sign in with their mobile number and the Delivery role), change who delivers a route, and move customers between routes. A route that still has customers cannot be deleted.
+- **Routes & Delivery Staff**: Add routes, add delivery people (they sign in with their mobile number and the Delivery role), rename a route or change its area, change who delivers a route, and move customers between routes. A route that still has customers cannot be deleted. A delivery person can be deactivated (they can no longer sign in) and brought back; someone who still runs a route must hand it over first.
 - **Complaint Desk**: See every customer complaint, start work, and close it with a written answer (or reopen it).
 - **Analytics & Financial Reports**: Total sales revenue, litres sold, cash/UPI collections, net profit metrics, and a "milk needed tomorrow" forecast.
 
@@ -42,10 +42,10 @@
 - **Sync Header Bar**: Live online/offline status bar with an interactive network simulation toggle.
 
 ### 🛠️ Extra Business Utilities
-- **WhatsApp Monthly Statements**: From the customer directory, open a ready-typed monthly statement (each delivery, totals, wallet and dues) in WhatsApp. It is plain text, not a PDF.
+- **WhatsApp Monthly Statements**: From the customer directory, open a ready-typed monthly statement (each delivery, totals, wallet and dues) in WhatsApp, written in the app's current language. It is plain text, not a PDF.
 - **Demand Forecast**: Litres of each milk type to have ready tomorrow, counted with the same rules as delivery generation (active customers, alternate-day plans, vacation holds, approved extra orders). It is a rule-based count, not a prediction model.
 - **Backup & Restore** (vendor): Create a consistent snapshot of all data while the app is running, share it off the phone, and restore it later. Restoring checks the file first and saves the current data as a pre-restore backup so it can be undone.
-- **Languages**: English, Hindi (हिन्दी) and Marathi (मराठी). Pick one with the EN / हिं / मरा buttons on the login page or the header of any screen; the choice is remembered. Everything the app says is translated: screen text, titles, statuses, milk types, confirmations ("Delivered to Rahul. ₹93.00 charged to wallet."), rule-check errors, and dates follow the language. Still English: the WhatsApp statement text sent to a customer, notes the app stores in your data (wallet history lines such as "Purchased Paneer from Store", default expense descriptions, store-order status), anything you or the demo data entered, and log files. If something fails unexpectedly the message is a generic "Something went wrong" (the details go to the log). The translations have not been reviewed by native speakers.
+- **Languages**: English, Hindi (हिन्दी) and Marathi (मराठी). Pick one with the EN / हिं / मरा buttons on the login page or the header of any screen; the choice is remembered. Everything the app says is translated: screen text, titles, statuses, milk types, confirmations ("Delivered to Rahul. ₹93.00 charged to wallet."), rule-check errors, and dates follow the language. Still English: notes the app stores in your data (wallet history lines such as "Purchased Paneer from Store", default expense descriptions, store-order status), anything you or the demo data entered, and log files. If something fails unexpectedly the message is a generic "Something went wrong" (the details go to the log). The translations have not been reviewed by native speakers.
 
 ---
 
@@ -145,6 +145,7 @@ CI runs these tests and an Android build of the app on every pull request.
 | `Deliveries` | Daily delivery records, quantity, rate, delivery status, and timestamps |
 | `Subscriptions` | Active customer subscriptions, milk type preferences, and vacation pause dates |
 | `FarmerSuppliers` & `MilkProcurement` | Farmer purchase logs, Fat %, SNF %, and payout balances |
+| `SupplierPayments` | History of payments made to farmers |
 | `DairyProducts` & `StoreOrders` | Add-on dairy products catalog and scheduled store orders |
 | `Payments` & `WalletTransactions` | Wallet recharge credits, delivery debits, and payment ledger |
 | `Expenses` & `Complaints` | Vendor operational expenses and customer support tickets |

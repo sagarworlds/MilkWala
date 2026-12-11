@@ -344,5 +344,32 @@ namespace MilkWala.Localization
         public static string FmtOtpSent => Translations.Get(AppLanguage.Code, nameof(FmtOtpSent));
         public static string LoginSuccessful => Translations.Get(AppLanguage.Code, nameof(LoginSuccessful));
         public static string ErrLoginPrepare => Translations.Get(AppLanguage.Code, nameof(ErrLoginPrepare));
+        public static string DeliveryStaffTitle => Translations.Get(AppLanguage.Code, nameof(DeliveryStaffTitle));
+        public static string FmtStaffRoutes => Translations.Get(AppLanguage.Code, nameof(FmtStaffRoutes));
+        public static string BoolDeactivateActivate => Translations.Get(AppLanguage.Code, nameof(BoolDeactivateActivate));
+        public static string NoStaffYet => Translations.Get(AppLanguage.Code, nameof(NoStaffYet));
+        public static string EditRouteTitle => Translations.Get(AppLanguage.Code, nameof(EditRouteTitle));
+        public static string FmtRouteUpdated => Translations.Get(AppLanguage.Code, nameof(FmtRouteUpdated));
+        public static string FmtEditingRoute => Translations.Get(AppLanguage.Code, nameof(FmtEditingRoute));
+        public static string FmtStaffDeactivatedMsg => Translations.Get(AppLanguage.Code, nameof(FmtStaffDeactivatedMsg));
+        public static string FmtStaffReactivatedMsg => Translations.Get(AppLanguage.Code, nameof(FmtStaffReactivatedMsg));
+        public static string FmtErrStaffHasRoutes => Translations.Get(AppLanguage.Code, nameof(FmtErrStaffHasRoutes));
+        public static string PaymentHistoryTitle => Translations.Get(AppLanguage.Code, nameof(PaymentHistoryTitle));
+        public static string NoPaymentsYet => Translations.Get(AppLanguage.Code, nameof(NoPaymentsYet));
+        public static string FmtPurchasesSettled => Translations.Get(AppLanguage.Code, nameof(FmtPurchasesSettled));
+        public static string StmtTitle => Translations.Get(AppLanguage.Code, nameof(StmtTitle));
+        public static string FmtStmtCustomer => Translations.Get(AppLanguage.Code, nameof(FmtStmtCustomer));
+        public static string FmtStmtMobile => Translations.Get(AppLanguage.Code, nameof(FmtStmtMobile));
+        public static string FmtStmtPeriod => Translations.Get(AppLanguage.Code, nameof(FmtStmtPeriod));
+        public static string FmtStmtLine => Translations.Get(AppLanguage.Code, nameof(FmtStmtLine));
+        public static string StmtNoDeliveries => Translations.Get(AppLanguage.Code, nameof(StmtNoDeliveries));
+        public static string FmtStmtDaysDelivered => Translations.Get(AppLanguage.Code, nameof(FmtStmtDaysDelivered));
+        public static string FmtStmtDaysSkipped => Translations.Get(AppLanguage.Code, nameof(FmtStmtDaysSkipped));
+        public static string FmtStmtTotalLitres => Translations.Get(AppLanguage.Code, nameof(FmtStmtTotalLitres));
+        public static string FmtStmtTotalBill => Translations.Get(AppLanguage.Code, nameof(FmtStmtTotalBill));
+        public static string FmtStmtWallet => Translations.Get(AppLanguage.Code, nameof(FmtStmtWallet));
+        public static string FmtStmtDues => Translations.Get(AppLanguage.Code, nameof(FmtStmtDues));
+        public static string StmtThanks => Translations.Get(AppLanguage.Code, nameof(StmtThanks));
+        public static string FmtDeactivateStaffConfirm => Translations.Get(AppLanguage.Code, nameof(FmtDeactivateStaffConfirm));
     }
 }

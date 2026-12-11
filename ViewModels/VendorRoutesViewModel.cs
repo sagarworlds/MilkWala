@@ -33,7 +33,20 @@ namespace MilkWala.ViewModels
         [ObservableProperty]
         private ObservableCollection<Customer> _customers = new();
 
-        // --- add route
+        [ObservableProperty]
+        private ObservableCollection<StaffRow> _staffList = new();
+
+        [ObservableProperty]
+        private bool _hasNoStaff = true;
+
+        // --- add or edit a route (the same form does both, like the customer form)
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsEditingRoute))]
+        [NotifyPropertyChangedFor(nameof(RouteFormTitle))]
+        [NotifyPropertyChangedFor(nameof(RouteSubmitText))]
+        [NotifyPropertyChangedFor(nameof(EditingRouteHint))]
+        private RouteSummary? _editingRoute;
+
         [ObservableProperty]
         private string _newRouteName = string.Empty;
 
@@ -63,6 +76,12 @@ namespace MilkWala.ViewModels
 
         [ObservableProperty]
         private RouteSummary? _moveTarget;
+
+        /// <summary>True while an existing route is being edited instead of a new one added.</summary>
+        public bool IsEditingRoute => EditingRoute != null;
+        public string RouteFormTitle => IsEditingRoute ? Strings.EditRouteTitle : Strings.AddARoute;
+        public string RouteSubmitText => IsEditingRoute ? Strings.SaveChangesButton : Strings.AddRoute;
+        public string EditingRouteHint => EditingRoute == null ? string.Empty : string.Format(Strings.FmtEditingRoute, EditingRoute.RouteName);
 
         public VendorRoutesViewModel(
             LocalDbService dbService,
@@ -97,6 +116,8 @@ namespace MilkWala.ViewModels
                 Replace(MoveTargets, summaries.Prepend(NoRoute));
                 Replace(StaffChoices, staff.Prepend(NoStaff));
                 Replace(Customers, customers.OrderBy(c => c.Name));
+                Replace(StaffList, StaffSummaries.Build(users, routes));
+                HasNoStaff = StaffList.Count == 0;
 
                 NewRouteStaff = StaffChoices.FirstOrDefault(u => u.Id == newRouteStaffId) ?? NoStaff;
                 AssignStaff = StaffChoices.FirstOrDefault(u => u.Id == assignStaffId) ?? NoStaff;
@@ -106,20 +127,69 @@ namespace MilkWala.ViewModels
             });
         }
 
+        /// <summary>Adds a new route, or saves the edits when an existing route is being edited.</summary>
         [RelayCommand]
-        public Task AddRouteAsync()
+        public Task SaveRouteAsync()
         {
             var name = NewRouteName;
             var area = NewRouteArea;
+
+            if (EditingRoute is { } editing)
+            {
+                return RunRuleAsync(
+                    connection => RouteLedger.Update(connection, editing.Id, name, area),
+                    () =>
+                    {
+                        StatusMessage = string.Format(Strings.FmtRouteUpdated, name.Trim());
+                        ClearRouteForm();
+                    });
+            }
+
             var staffId = NewRouteStaff?.Id ?? 0;
             return RunRuleAsync(
                 connection => RouteLedger.AddRoute(connection, name, area, staffId),
                 () =>
                 {
                     StatusMessage = string.Format(Strings.FmtRouteAdded, name.Trim());
-                    NewRouteName = string.Empty;
-                    NewRouteArea = string.Empty;
+                    ClearRouteForm();
                 });
+        }
+
+        /// <summary>Loads a route into the form so its name and area can be changed.</summary>
+        [RelayCommand]
+        public void EditRoute(RouteSummary route)
+        {
+            if (route == null)
+                return;
+
+            EditingRoute = route;
+            NewRouteName = route.RouteName;
+            NewRouteArea = route.AreaDescription;
+            StatusMessage = string.Empty;
+            ErrorMessage = string.Empty;
+        }
+
+        [RelayCommand]
+        public void CancelEditRoute() => ClearRouteForm();
+
+        private void ClearRouteForm()
+        {
+            EditingRoute = null;
+            NewRouteName = string.Empty;
+            NewRouteArea = string.Empty;
+        }
+
+        /// <summary>Switches a delivery person off (they can no longer sign in) or back on.</summary>
+        [RelayCommand]
+        public Task ToggleStaffActiveAsync(StaffRow person)
+        {
+            if (person == null)
+                return Task.CompletedTask;
+
+            bool activate = !person.IsActive;
+            return RunRuleAsync(
+                connection => StaffLedger.SetActive(connection, person.Id, activate),
+                () => StatusMessage = string.Format(activate ? Strings.FmtStaffReactivatedMsg : Strings.FmtStaffDeactivatedMsg, person.Name));
         }
 
         [RelayCommand]
@@ -181,7 +251,12 @@ namespace MilkWala.ViewModels
 
             return RunRuleAsync(
                 connection => RouteLedger.DeleteRoute(connection, route.Id),
-                () => StatusMessage = string.Format(Strings.FmtRouteDeleted, route.RouteName));
+                () =>
+                {
+                    StatusMessage = string.Format(Strings.FmtRouteDeleted, route.RouteName);
+                    if (EditingRoute?.Id == route.Id)
+                        ClearRouteForm(); // the route being edited no longer exists
+                });
         }
 
         /// <summary>

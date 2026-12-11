@@ -227,4 +227,53 @@ public class RouteLedgerTests
         Assert.Equal(0, db.Count<DeliveryRoute>());
         Assert.Equal(0, db.Count<SyncQueueItem>());
     }
+
+    // ---- Update
+
+    private static DeliveryRoute Update(TestDb db, int routeId, string name, string area)
+    {
+        DeliveryRoute route = null!;
+        db.InTransaction(c => route = RouteLedger.Update(c, routeId, name, area));
+        return route;
+    }
+
+    [Fact]
+    public void A_route_can_be_renamed_and_its_area_changed_and_the_change_is_queued()
+    {
+        using var db = new TestDb();
+        var staff = db.AddUser("Amit");
+        var route = Add(db, "Route A", "Sector 14", staff.Id);
+
+        Update(db, route.Id, "  Morning run ", " Sector 15 ");
+
+        var stored = db.Connection.Get<DeliveryRoute>(route.Id);
+        Assert.Equal("Morning run", stored.RouteName);
+        Assert.Equal("Sector 15", stored.AreaDescription);
+        Assert.Equal(staff.Id, stored.AssignedDeliveryBoyId); // renaming never moves the route to someone else
+        Assert.Equal(2, db.Connection.Table<SyncQueueItem>().Count(q => q.TableName == "Routes"));
+    }
+
+    [Fact]
+    public void Keeping_the_routes_own_name_is_not_a_clash_but_another_routes_name_is()
+    {
+        using var db = new TestDb();
+        var a = Add(db, "Route A");
+        Add(db, "Route B");
+
+        Update(db, a.Id, "route a", "New area"); // same name, different case: fine
+
+        var ex = Assert.Throws<BusinessRuleException>(() => Update(db, a.Id, "ROUTE B", ""));
+        Assert.Contains("Route B", ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("route a", db.Connection.Get<DeliveryRoute>(a.Id).RouteName);
+    }
+
+    [Fact]
+    public void Updating_needs_a_name_and_an_existing_route()
+    {
+        using var db = new TestDb();
+        var a = Add(db);
+
+        Assert.Throws<BusinessRuleException>(() => Update(db, a.Id, "   ", "x"));
+        Assert.Throws<RecordNotFoundException>(() => Update(db, 999, "Name", "x"));
+    }
 }

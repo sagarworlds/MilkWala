@@ -1,11 +1,17 @@
+using MilkWala.Localization;
 using MilkWala.Models;
 using MilkWala.Services.Reporting;
 using Xunit;
 
 namespace MilkWala.Tests;
 
-public class StatementFormatterTests
+[Collection("Language")]
+public class StatementFormatterTests : IDisposable
 {
+    public StatementFormatterTests() => AppLanguage.Set("en");
+
+    public void Dispose() => AppLanguage.Set("en");
+
     private static readonly DateTime November = new(2026, 11, 20);
 
     private static Customer Rahul() => new()
@@ -37,8 +43,8 @@ public class StatementFormatterTests
             D(4, DeliveryStatus.Holiday, 0),
         }, November);
 
-        Assert.Contains("01 Nov  1.5 L Cow  ₹93.00", text);
-        Assert.Contains("02 Nov  2.0 L Cow  ₹124.00", text);
+        Assert.Contains("01 Nov  1.5 L Cow Milk  ₹93.00", text);
+        Assert.Contains("02 Nov  2.0 L Cow Milk  ₹124.00", text);
         Assert.DoesNotContain("03 Nov", text); // skipped days are not billed lines
         Assert.Contains("Days delivered: 2", text);
         Assert.Contains("Days skipped / on hold: 2", text);
@@ -97,6 +103,20 @@ public class StatementFormatterTests
         {
             System.Globalization.CultureInfo.CurrentCulture = previous;
         }
+    }
+
+    [Fact]
+    public void The_statement_follows_the_app_language()
+    {
+        AppLanguage.Set("hi");
+
+        var text = StatementFormatter.Build(Rahul(), new[] { D(1, DeliveryStatus.Delivered) }, November);
+
+        Assert.Contains("ग्राहक: *Rahul Sharma*", text);
+        Assert.Contains("1.5 ली", text);
+        Assert.Contains("₹93.00", text);               // figures stay in fixed formatting
+        Assert.DoesNotContain("Customer:", text);
+        Assert.DoesNotContain("Thank you", text);
     }
 
     [Fact]
