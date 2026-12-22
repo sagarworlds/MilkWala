@@ -47,11 +47,13 @@
                                         <Button Grid.Column="0" Text="{x:Static loc:Strings.MarkDelivered}"
                                                 Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.MarkDeliveredCommand}"
                                                 CommandParameter="{Binding .}"
+                                                IsEnabled="{Binding Status, Converter={StaticResource IsNotHolidayConverter}}"
                                                 BackgroundColor="#10B981" TextColor="White" CornerRadius="8" HeightRequest="40"/>
 
                                         <Button Grid.Column="1" Text="{x:Static loc:Strings.MarkSkipped}"
                                                 Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.MarkSkippedCommand}"
                                                 CommandParameter="{Binding .}"
+                                                IsEnabled="{Binding Status, Converter={StaticResource IsNotHolidayConverter}}"
                                                 BackgroundColor="#F59E0B" TextColor="White" CornerRadius="8" HeightRequest="40"/>
                                     </Grid>
                                 </VerticalStackLayout>

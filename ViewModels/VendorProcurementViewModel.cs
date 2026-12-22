@@ -85,6 +85,7 @@ namespace MilkWala.ViewModels
                 await DbService.InitAsync();
 
                 var supplierList = await DbService.GetAllAsync<FarmerSupplier>();
+                var selectedId = SelectedSupplier?.Id;
                 Suppliers.Clear();
                 foreach (var s in supplierList)
                 {
@@ -92,7 +93,6 @@ namespace MilkWala.ViewModels
                 }
                 // The list holds fresh objects after every reload, so re-select the same supplier by id
                 // (keeps the picker in step and shows the updated outstanding payout).
-                var selectedId = SelectedSupplier?.Id;
                 SelectedSupplier = Suppliers.FirstOrDefault(s => s.Id == selectedId) ?? Suppliers.FirstOrDefault();
 
                 var list = await DbService.GetAllAsync<MilkProcurement>();
@@ -120,9 +120,23 @@ namespace MilkWala.ViewModels
 
         public void CalculateRate()
         {
+            if (!double.IsFinite(FatPercent) || FatPercent <= 0 || FatPercent > 15)
+            {
+                CalculatedRate = 0m;
+                TotalProcurementAmount = 0m;
+                return;
+            }
+
             // Standard Fat formula: Base Rate ₹35 + (Fat% * ₹2.0)
-            CalculatedRate = 35.00m + (decimal)(FatPercent * 2.0);
-            TotalProcurementAmount = (decimal)LitresProcured * CalculatedRate;
+            CalculatedRate = Math.Round(35.00m + (decimal)(FatPercent * 2.0), 2, MidpointRounding.AwayFromZero);
+
+            if (!double.IsFinite(LitresProcured) || LitresProcured <= 0 || LitresProcured > 1_000_000)
+            {
+                TotalProcurementAmount = 0m;
+                return;
+            }
+
+            TotalProcurementAmount = Math.Round((decimal)LitresProcured * CalculatedRate, 2, MidpointRounding.AwayFromZero);
         }
 
         [RelayCommand]
@@ -130,15 +144,35 @@ namespace MilkWala.ViewModels
         {
             await RunSafeAsync(async () =>
             {
-                if (SelectedSupplier == null || LitresProcured <= 0)
+                if (SelectedSupplier == null)
                 {
-                    StatusMessage = Strings.ErrSelectFarmerLitres;
+                    ErrorMessage = Strings.ErrSelectFarmerLitres;
+                    return;
+                }
+                if (!double.IsFinite(LitresProcured) || LitresProcured <= 0 || LitresProcured > 1_000_000)
+                {
+                    ErrorMessage = Strings.ErrLitresPositive;
+                    return;
+                }
+                if (!double.IsFinite(FatPercent) || FatPercent <= 0 || FatPercent > 15)
+                {
+                    ErrorMessage = Strings.ErrFatRange;
+                    return;
+                }
+                if (!double.IsFinite(SnfPercent) || SnfPercent < 0 || SnfPercent > 15)
+                {
+                    ErrorMessage = Strings.ErrSnfRange;
                     return;
                 }
 
                 await DbService.InitAsync();
 
                 CalculateRate();
+                if (CalculatedRate <= 0)
+                {
+                    ErrorMessage = Strings.ErrRatePositive;
+                    return;
+                }
 
                 var supplierId = SelectedSupplier.Id;
                 var litres = LitresProcured;
@@ -149,10 +183,18 @@ namespace MilkWala.ViewModels
 
                 // The purchase, the supplier's higher payout and both sync entries commit together or not at all.
                 MilkProcurement? proc = null;
-                await DbService.RunInTransactionAsync(connection =>
+                try
                 {
-                    proc = ProcurementLedger.Record(connection, supplierId, litres, fat, snf, rate, recordedAt);
-                });
+                    await DbService.RunInTransactionAsync(connection =>
+                    {
+                        proc = ProcurementLedger.Record(connection, supplierId, litres, fat, snf, rate, recordedAt);
+                    });
+                }
+                catch (BusinessRuleException ex)
+                {
+                    ErrorMessage = ex.Message;
+                    return;
+                }
 
                 StatusMessage = string.Format(Strings.FmtProcurementLogged, litres, rate, proc!.TotalAmount);
                 await LoadProcurementsAsync();

@@ -20,7 +20,12 @@ namespace MilkWala.Services.Reporting
                 .OrderBy(d => d.DeliveryDate)
                 .ToList();
             var billed = inMonth.Where(d => DeliveryStats.IsFulfilled(d.Status)).ToList();
-            int notDelivered = inMonth.Count(d => d.Status is DeliveryStatus.Skipped or DeliveryStatus.Holiday or DeliveryStatus.Missed);
+            int billedDays = billed.Select(d => d.DeliveryDate.Date).Distinct().Count();
+            int notDeliveredDays = inMonth
+                .Where(d => d.Status is DeliveryStatus.Skipped or DeliveryStatus.Holiday or DeliveryStatus.Missed)
+                .Select(d => d.DeliveryDate.Date)
+                .Distinct()
+                .Count();
 
             var lines = new List<string>
             {
@@ -37,9 +42,9 @@ namespace MilkWala.Services.Reporting
                 lines.Add("No deliveries this month.");
 
             lines.Add("--------------------------------");
-            lines.Add(FormattableString.Invariant($"✅ Days delivered: {billed.Count}"));
-            if (notDelivered > 0)
-                lines.Add(FormattableString.Invariant($"⏸️ Days skipped / on hold: {notDelivered}"));
+            lines.Add(FormattableString.Invariant($"✅ Days delivered: {billedDays}"));
+            if (notDeliveredDays > 0)
+                lines.Add(FormattableString.Invariant($"⏸️ Days skipped / on hold: {notDeliveredDays}"));
             lines.Add(FormattableString.Invariant($"🥛 Total litres: {DeliveryStats.Litres(inMonth):0.0#} L"));
             lines.Add(FormattableString.Invariant($"💰 Total bill: ₹{DeliveryStats.Revenue(inMonth):N2}"));
             lines.Add(FormattableString.Invariant($"💳 Wallet balance: ₹{customer.WalletBalance:N2}"));

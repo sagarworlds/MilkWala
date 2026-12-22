@@ -38,12 +38,16 @@
                                 <VerticalStackLayout Spacing="6">
                                     <Grid ColumnDefinitions="*, Auto">
                                         <Label Grid.Column="0" Text="{Binding Subject}" FontSize="14" FontAttributes="Bold" TextColor="#0F172A"/>
-                                        <Border Grid.Column="1" StrokeShape="RoundRectangle 8" Padding="6,2" BackgroundColor="#3B82F6">
+                                        <Border Grid.Column="1" StrokeShape="RoundRectangle 8" Padding="6,2"
+                                                BackgroundColor="{Binding Status, Converter={StaticResource ComplaintStatusToColorConverter}}">
                                             <Label Text="{Binding Status, Converter={StaticResource EnumTextConverter}}" FontSize="11" TextColor="White" FontAttributes="Bold"/>
                                         </Border>
                                     </Grid>
 
                                     <Label Text="{Binding Description}" FontSize="12" TextColor="#475569"/>
+                                    <Label Text="{Binding ResolutionNotes, StringFormat={x:Static loc:Strings.FmtVendorResponse}}"
+                                           FontSize="12" TextColor="#059669" FontAttributes="Bold"
+                                           IsVisible="{Binding ResolutionNotes, Converter={StaticResource StringHasTextConverter}}"/>
                                     <Label Text="{Binding CreatedAt, StringFormat={x:Static loc:Strings.FmtRaisedOn}}" FontSize="11" TextColor="#94A3B8"/>
                                 </VerticalStackLayout>
                             </Border>

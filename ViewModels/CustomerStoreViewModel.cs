@@ -42,16 +42,16 @@ namespace MilkWala.ViewModels
 
                 var products = await DbService.GetAllAsync<DairyProduct>();
                 DairyProducts.Clear();
-                foreach (var p in products)
+                foreach (var p in products.Where(p => p.IsAvailable))
                 {
                     DairyProducts.Add(p);
                 }
 
+                MyStoreOrders.Clear();
                 var customer = await RequireCustomerAsync();
                 if (customer == null) return;
 
                 var orders = await DbService.GetAllAsync<StoreOrder>();
-                MyStoreOrders.Clear();
                 foreach (var o in orders.Where(x => x.CustomerId == customer.Id).OrderByDescending(x => x.OrderDate))
                 {
                     MyStoreOrders.Add(o);
@@ -81,6 +81,11 @@ namespace MilkWala.ViewModels
                 catch (InsufficientBalanceException)
                 {
                     ErrorMessage = string.Format(Strings.FmtErrInsufficientBalance, product.Name);
+                    return;
+                }
+                catch (BusinessRuleException ex)
+                {
+                    ErrorMessage = ex.Message;
                     return;
                 }
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using SQLite;
 using Microsoft.Extensions.Logging;
@@ -13,10 +14,14 @@ namespace MilkWala.Services
 {
     public class LocalDbService
     {
-        private SQLiteAsyncConnection? _db;
+        private readonly SemaphoreSlim _dbGate = new(1, 1);
+        private volatile SQLiteAsyncConnection? _db;
         private readonly string _dbPath;
         private readonly ILogger<LocalDbService> _logger;
-        private SingleFlightInitializer _initializer;
+        private volatile SingleFlightInitializer _initializer;
+
+        /// <summary>Raised after a transactional write or database restore completes, so pending sync counts stay fresh.</summary>
+        public event EventHandler? SyncQueueChanged;
 
         public LocalDbService(ILogger<LocalDbService> logger)
         {
@@ -29,21 +34,36 @@ namespace MilkWala.Services
         public string BackupFolder => Path.Combine(FileSystem.AppDataDirectory, "Backups");
 
         /// <summary>
-        /// Replaces the live database with the file at <paramref name="sourcePath"/> (a validated backup): closes the
-        /// connection, copies the file over, then reopens and migrates it. The connection is always reopened, even if
-        /// the copy fails, so the app is never left without a database.
+        /// Replaces the live database with the file at <paramref name="sourcePath"/> (a validated backup): stages and
+        /// validates the copy first, acquires the database gate so no query or sync overlaps, swaps the file safely
+        /// (restoring the previous file if the move fails), then reopens and migrates it.
         /// </summary>
         /// <exception cref="IOException">The file could not be copied; the previous database stays in place.</exception>
         public async Task ReplaceDatabaseFileAsync(string sourcePath)
         {
-            await InitAsync();
+            var staged = _dbPath + ".restoring";
+            var previous = _dbPath + ".previous";
 
-            var old = _db;
-            _db = null;
+            // Stage and validate before touching the live connection or side files.
+            File.Copy(sourcePath, staged, overwrite: true);
+            SqliteBackup.Validate(staged);
+
+            await _dbGate.WaitAsync();
+            Exception? replaceError = null;
+            bool movedPrevious = false;
             try
             {
+                var old = _db;
+                _db = null;
                 if (old != null)
                     await old.CloseAsync();
+
+                // Save the old file until the swap succeeds so a failed move leaves the previous database intact.
+                if (File.Exists(_dbPath))
+                {
+                    File.Move(_dbPath, previous, overwrite: true);
+                    movedPrevious = true;
+                }
 
                 // Stale side files from the old database would be applied to the restored one.
                 foreach (var suffix in new[] { "-journal", "-wal", "-shm" })
@@ -53,20 +73,60 @@ namespace MilkWala.Services
                         File.Delete(side);
                 }
 
-                File.Copy(sourcePath, _dbPath, overwrite: true);
+                File.Move(staged, _dbPath, overwrite: true);
+                if (movedPrevious && File.Exists(previous))
+                    File.Delete(previous);
             }
             catch (Exception ex)
             {
+                replaceError = ex;
                 _logger.LogError(ex, "Restoring the database from {BackupPath} failed", sourcePath);
+
+                if (movedPrevious && File.Exists(previous) && !File.Exists(_dbPath))
+                {
+                    try
+                    {
+                        File.Move(previous, _dbPath, overwrite: true);
+                    }
+                    catch (Exception rollbackEx)
+                    {
+                        _logger.LogError(rollbackEx, "Failed to restore previous database file after failed restore");
+                    }
+                }
+
                 throw;
             }
             finally
             {
-                // Start a fresh single-flight so the next InitAsync reopens the file and adds any columns
-                // a backup from an older version lacks.
+                try
+                {
+                    if (File.Exists(staged))
+                        File.Delete(staged);
+                }
+                catch (Exception cleanupEx)
+                {
+                    _logger.LogWarning(cleanupEx, "Could not clean up staged restore file {StagedPath}", staged);
+                }
+
+                // Reopen directly while holding _dbGate (calling InitAsync here would re-enter _dbGate if locked).
                 _initializer = new SingleFlightInitializer(InitializeCoreAsync);
-                await InitAsync();
+                try
+                {
+                    await InitializeCoreAsync();
+                }
+                catch (Exception reopenEx)
+                {
+                    _logger.LogError(reopenEx, "Failed to reopen database after restore attempt");
+                    if (replaceError == null)
+                        throw;
+                }
+                finally
+                {
+                    _dbGate.Release();
+                }
             }
+
+            RaiseSyncQueueChanged();
         }
 
         /// <summary>
@@ -117,82 +177,91 @@ namespace MilkWala.Services
         {
             get
             {
-                if (_db == null)
+                var db = _db;
+                if (db == null)
                     throw new InvalidOperationException("Database has not been initialized. Call InitAsync first.");
-                return _db;
+                return db;
             }
         }
 
+        private async Task<T> WithDbAsync<T>(Func<SQLiteAsyncConnection, Task<T>> work)
+        {
+            await _dbGate.WaitAsync();
+            try
+            {
+                await InitAsync();
+                return await work(Database);
+            }
+            finally
+            {
+                _dbGate.Release();
+            }
+        }
+
+        private Task WithDbAsync(Func<SQLiteAsyncConnection, Task> work) =>
+            WithDbAsync(async db =>
+            {
+                await work(db);
+                return 0;
+            });
+
+        /// <summary>Executes a consistent SQLite snapshot (VACUUM INTO) while holding the database gate.</summary>
+        public Task ExecuteSnapshotAsync(string destinationPath) =>
+            WithDbAsync(db => db.ExecuteAsync(SqliteBackup.SnapshotSql, destinationPath));
+
+        /// <summary>Returns all pending sync queue items under the database gate.</summary>
+        public Task<List<SyncQueueItem>> GetPendingSyncItemsAsync() =>
+            WithDbAsync(db => db.Table<SyncQueueItem>().Where(q => q.Status == SyncStatus.Pending).ToListAsync());
+
         #region Generic CRUD Operations
-        public async Task<List<T>> GetAllAsync<T>() where T : new()
-        {
-            await InitAsync();
-            return await Database.Table<T>().ToListAsync();
-        }
+        public Task<List<T>> GetAllAsync<T>() where T : new() =>
+            WithDbAsync(db => db.Table<T>().ToListAsync());
 
-        public async Task<T?> GetByIdAsync<T>(int id) where T : new()
-        {
-            await InitAsync();
-            return await Database.FindAsync<T>(id);
-        }
+        public Task<T?> GetByIdAsync<T>(int id) where T : new() =>
+            WithDbAsync(async db => (T?)await db.FindAsync<T>(id));
 
-        public async Task<int> InsertAsync<T>(T item) where T : new()
-        {
-            await InitAsync();
-            return await Database.InsertAsync(item);
-        }
+        public Task<int> InsertAsync<T>(T item) where T : new() =>
+            WithDbAsync(db => db.InsertAsync(item));
 
-        public async Task<int> UpdateAsync<T>(T item) where T : new()
-        {
-            await InitAsync();
-            return await Database.UpdateAsync(item);
-        }
+        public Task<int> UpdateAsync<T>(T item) where T : new() =>
+            WithDbAsync(db => db.UpdateAsync(item));
 
-        public async Task<int> DeleteAsync<T>(T item) where T : new()
-        {
-            await InitAsync();
-            return await Database.DeleteAsync(item);
-        }
+        public Task<int> DeleteAsync<T>(T item) where T : new() =>
+            WithDbAsync(db => db.DeleteAsync(item));
         #endregion
 
         #region Query Helpers
-        public async Task<Customer?> GetCustomerByUserIdAsync(int userId)
-        {
-            await InitAsync();
-            return await Database.Table<Customer>().FirstOrDefaultAsync(c => c.UserId == userId);
-        }
+        public Task<Customer?> GetCustomerByUserIdAsync(int userId) =>
+            WithDbAsync(async db => (Customer?)await db.Table<Customer>().FirstOrDefaultAsync(c => c.UserId == userId));
 
-        public async Task<List<Delivery>> GetCustomerDeliveriesAsync(int customerId, DateTime? monthYear = null)
-        {
-            await InitAsync();
-            if (monthYear.HasValue)
+        public Task<List<Delivery>> GetCustomerDeliveriesAsync(int customerId, DateTime? monthYear = null) =>
+            WithDbAsync(db =>
             {
-                var start = new DateTime(monthYear.Value.Year, monthYear.Value.Month, 1);
-                var end = start.AddMonths(1);
-                return await Database.Table<Delivery>()
-                    .Where(d => d.CustomerId == customerId && d.DeliveryDate >= start && d.DeliveryDate < end)
-                    .OrderBy(d => d.DeliveryDate)
-                    .ToListAsync();
-            }
+                if (monthYear.HasValue)
+                {
+                    var start = new DateTime(monthYear.Value.Year, monthYear.Value.Month, 1);
+                    var end = start.AddMonths(1);
+                    return db.Table<Delivery>()
+                        .Where(d => d.CustomerId == customerId && d.DeliveryDate >= start && d.DeliveryDate < end)
+                        .OrderBy(d => d.DeliveryDate)
+                        .ToListAsync();
+                }
 
-            return await Database.Table<Delivery>()
-                .Where(d => d.CustomerId == customerId)
-                .OrderByDescending(d => d.DeliveryDate)
-                .ToListAsync();
-        }
+                return db.Table<Delivery>()
+                    .Where(d => d.CustomerId == customerId)
+                    .OrderByDescending(d => d.DeliveryDate)
+                    .ToListAsync();
+            });
 
         /// <summary>
         /// Deliveries dated within [<paramref name="startInclusive"/>, <paramref name="endExclusive"/>), filtered in SQL
         /// (DeliveryDate is indexed) instead of loading the whole table.
         /// </summary>
-        public async Task<List<Delivery>> GetDeliveriesBetweenAsync(DateTime startInclusive, DateTime endExclusive)
-        {
-            await InitAsync();
-            return await Database.Table<Delivery>()
+        public Task<List<Delivery>> GetDeliveriesBetweenAsync(DateTime startInclusive, DateTime endExclusive) =>
+            WithDbAsync(db => db.Table<Delivery>()
                 .Where(d => d.DeliveryDate >= startInclusive && d.DeliveryDate < endExclusive)
                 .OrderBy(d => d.DeliveryDate)
-                .ToListAsync();
-        }
+                .ToListAsync());
 
         public Task<List<Delivery>> GetTodayDeliveriesAsync(DateTime date)
         {
@@ -207,8 +276,8 @@ namespace MilkWala.Services
         public async Task RunInTransactionAsync(Action<SQLiteConnection> work)
         {
             ArgumentNullException.ThrowIfNull(work);
-            await InitAsync();
-            await Database.RunInTransactionAsync(work);
+            await WithDbAsync(db => db.RunInTransactionAsync(work));
+            RaiseSyncQueueChanged();
         }
 
         /// <summary>Inserts the entity and queues it for sync, atomically. The entity's Id is populated on return.</summary>
@@ -219,13 +288,15 @@ namespace MilkWala.Services
                 SyncQueueWriter.Enqueue(connection, item, SyncOperation.Insert);
             });
 
-        /// <summary>Updates the entity and queues the change for sync, atomically.</summary>
+        /// <summary>Updates the entity and queues the change for sync, atomically (skipping enqueue if no row matched).</summary>
         public Task UpdateWithSyncAsync(object item) =>
             RunInTransactionAsync(connection =>
             {
-                connection.Update(item);
-                SyncQueueWriter.Enqueue(connection, item, SyncOperation.Update);
+                if (connection.Update(item) > 0)
+                    SyncQueueWriter.Enqueue(connection, item, SyncOperation.Update);
             });
+
+        private void RaiseSyncQueueChanged() => SyncQueueChanged?.Invoke(this, EventArgs.Empty);
         #endregion
     }
 }
