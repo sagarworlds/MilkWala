@@ -1,5 +1,6 @@
 using MilkWala.Localization;
 using MilkWala.Models;
+using MilkWala.Services.Reporting;
 using SQLite;
 
 namespace MilkWala.Services.Data
@@ -37,11 +38,14 @@ namespace MilkWala.Services.Data
                 throw new BusinessRuleException(Strings.ErrExtraDayAhead);
             if (day > lastDay)
                 throw new BusinessRuleException(string.Format(Strings.FmtErrExtraMaxDays, MaxDaysAhead));
-            if (litres < MinLitres || litres > MaxLitres)
+            if (!double.IsFinite(litres) || litres < MinLitres || litres > MaxLitres)
                 throw new BusinessRuleException(string.Format(Strings.FmtErrExtraQuantityRange, MinLitres, MaxLitres));
 
             var customer = connection.Find<Customer>(customerId)
                 ?? throw new RecordNotFoundException(nameof(Customer), customerId);
+
+            if (!customer.IsActive)
+                throw new BusinessRuleException(Strings.ErrAccountInactive);
 
             bool duplicate = connection.Table<SpecialOrder>().ToList().Any(o =>
                 o.CustomerId == customerId && o.TargetDate.Date == day && o.MilkType == milkType && o.IsApproved);
@@ -74,6 +78,18 @@ namespace MilkWala.Services.Data
                 throw new BusinessRuleException(Strings.ErrExtraOtherCustomer);
             if (order.TargetDate.Date <= today.Date)
                 throw new BusinessRuleException(Strings.ErrExtraCannotCancel);
+
+            var linkedDeliveries = connection.Table<Delivery>()
+                .Where(d => d.SpecialOrderId == order.Id)
+                .ToList();
+            if (linkedDeliveries.Any(d => DeliveryStats.IsFulfilled(d.Status)))
+                throw new BusinessRuleException(Strings.ErrExtraCannotCancel);
+
+            foreach (var delivery in linkedDeliveries)
+            {
+                connection.Delete(delivery);
+                SyncQueueWriter.Enqueue(connection, delivery, SyncOperation.Delete);
+            }
 
             connection.Delete(order);
             SyncQueueWriter.Enqueue(connection, order, SyncOperation.Delete);

@@ -90,6 +90,7 @@
                                         <Button Grid.Column="1" Text="{x:Static loc:Strings.Cancel}"
                                                 Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.CancelExtraOrderCommand}"
                                                 CommandParameter="{Binding .}"
+                                                IsVisible="{Binding TargetDate, Converter={StaticResource FutureDateToBoolConverter}}"
                                                 BackgroundColor="#EF4444" TextColor="White" FontSize="11" CornerRadius="8" HeightRequest="34"/>
                                     </Grid>
                                 </DataTemplate>
@@ -112,7 +113,7 @@
 
                             <VerticalStackLayout Grid.Column="1" Spacing="4">
                                 <Label Text="{x:Static loc:Strings.EndDate}" FontSize="12" TextColor="#475569"/>
-                                <DatePicker Date="{Binding VacationEndDate}" Format="dd/MM/yyyy"/>
+                                <DatePicker Date="{Binding VacationEndDate}" MinimumDate="{Binding VacationStartDate}" Format="dd/MM/yyyy"/>
                             </VerticalStackLayout>
                         </Grid>
 

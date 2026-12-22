@@ -21,7 +21,7 @@
                         <Label Text="{x:Static loc:Strings.SelectFarmerSupplier}" FontSize="12" TextColor="#475569"/>
                         <Picker ItemsSource="{Binding Suppliers}" ItemDisplayBinding="{Binding Name}" SelectedItem="{Binding SelectedSupplier}" BackgroundColor="#F1F5F9" TextColor="#0F172A"/>
 
-                        <Grid ColumnDefinitions="*, *" ColumnSpacing="8">
+                        <Grid ColumnDefinitions="*, *, *" ColumnSpacing="8">
                             <VerticalStackLayout Grid.Column="0">
                                 <Label Text="{x:Static loc:Strings.ProcuredLitres}" FontSize="11" TextColor="#64748B"/>
                                 <Entry Text="{Binding LitresProcured}" Keyboard="Numeric" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
@@ -30,6 +30,11 @@
                             <VerticalStackLayout Grid.Column="1">
                                 <Label Text="{x:Static loc:Strings.TestedFat}" FontSize="11" TextColor="#64748B"/>
                                 <Entry Text="{Binding FatPercent}" Keyboard="Numeric" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
+                            </VerticalStackLayout>
+
+                            <VerticalStackLayout Grid.Column="2">
+                                <Label Text="{x:Static loc:Strings.TestedSnf}" FontSize="11" TextColor="#64748B"/>
+                                <Entry Text="{Binding SnfPercent}" Keyboard="Numeric" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
                             </VerticalStackLayout>
                         </Grid>
 
@@ -66,7 +71,7 @@
                     <VerticalStackLayout Spacing="12">
                         <Label Text="{x:Static loc:Strings.AddFarmerSupplier}" FontSize="16" FontAttributes="Bold" TextColor="#0F172A"/>
                         <Entry Text="{Binding NewSupplierName}" Placeholder="{x:Static loc:Strings.FarmerOrFarmName}" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
-                        <Entry Text="{Binding NewSupplierMobile}" Placeholder="{x:Static loc:Strings.MobileNumber}" Keyboard="Telephone" MaxLength="10" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
+                        <Entry Text="{Binding NewSupplierMobile}" Placeholder="{x:Static loc:Strings.MobileNumber}" Keyboard="Telephone" MaxLength="20" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
                         <Picker ItemsSource="{Binding AvailableMilkTypes}" ItemDisplayBinding="{Binding ., Converter={StaticResource EnumTextConverter}}" SelectedItem="{Binding NewSupplierMilkType}" BackgroundColor="#F1F5F9" TextColor="#0F172A"/>
                         <Grid ColumnDefinitions="*, *" ColumnSpacing="8">
                             <VerticalStackLayout Grid.Column="0">

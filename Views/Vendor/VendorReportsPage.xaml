@@ -19,7 +19,7 @@
                 <Border StrokeShape="RoundRectangle 16" BackgroundColor="#0F172A" Padding="20" StrokeThickness="0">
                     <VerticalStackLayout Spacing="6">
                         <Label Text="{x:Static loc:Strings.NetProfitSalesExpensesMilkPurchases}" FontSize="13" TextColor="#94A3B8"/>
-                        <Label Text="{Binding NetProfit, Converter={StaticResource CurrencyFormatConverter}}" FontSize="32" FontAttributes="Bold" TextColor="#10B981"/>
+                        <Label Text="{Binding NetProfit, Converter={StaticResource CurrencyFormatConverter}}" FontSize="32" FontAttributes="Bold" TextColor="{Binding NetProfit, Converter={StaticResource AmountToColorConverter}}"/>
                     </VerticalStackLayout>
                 </Border>
 

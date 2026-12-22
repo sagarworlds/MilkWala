@@ -161,15 +161,16 @@ namespace MilkWala.ViewModels
 
                 var routeList = await DbService.GetAllAsync<DeliveryRoute>();
                 var selectedRouteId = SelectedRoute?.Id;
+                var noRoute = NoRoute;
                 Routes.Clear();
-                Routes.Add(NoRoute);
+                Routes.Add(noRoute);
                 foreach (var route in routeList.OrderBy(r => r.SequenceOrder))
                 {
                     Routes.Add(route);
                 }
                 SelectedRoute = Routes.FirstOrDefault(r => r.Id == selectedRouteId)
                     ?? Routes.FirstOrDefault(r => r.Id != 0)
-                    ?? NoRoute;
+                    ?? noRoute;
             });
         }
 
@@ -197,7 +198,10 @@ namespace MilkWala.ViewModels
             NewCustomerAddress = customer.Address;
             NewMilkType = customer.PreferredMilkType;
             NewQuantity = customer.PreferredQuantity;
-            SelectedRoute = Routes.FirstOrDefault(r => r.Id == customer.RouteId) ?? NoRoute;
+            SelectedRoute = Routes.FirstOrDefault(r => r.Id == customer.RouteId)
+                ?? Routes.FirstOrDefault(r => r.Id == 0)
+                ?? NoRoute;
+            ErrorMessage = string.Empty;
             StatusMessage = string.Format(Strings.FmtEditing, customer.Name);
         }
 
@@ -205,6 +209,8 @@ namespace MilkWala.ViewModels
         public void CancelEdit()
         {
             ResetForm();
+            StatusMessage = string.Empty;
+            ErrorMessage = string.Empty;
         }
 
         private async Task<bool> AddCustomerCoreAsync()
@@ -283,12 +289,13 @@ namespace MilkWala.ViewModels
                 if (customer == null) return;
 
                 var month = DateTime.Today;
-                var deliveries = await DbService.GetCustomerDeliveriesAsync(customer.Id, month);
+                var currentCustomer = await DbService.GetByIdAsync<Customer>(customer.Id) ?? customer;
+                var deliveries = await DbService.GetCustomerDeliveriesAsync(currentCustomer.Id, month);
 
                 bool opened;
                 try
                 {
-                    opened = await _statements.ShareOnWhatsAppAsync(customer, deliveries, month);
+                    opened = await _statements.ShareOnWhatsAppAsync(currentCustomer, deliveries, month);
                 }
                 catch (BusinessRuleException ex)
                 {
@@ -297,7 +304,7 @@ namespace MilkWala.ViewModels
                 }
 
                 if (opened)
-                    StatusMessage = string.Format(Strings.FmtStatementOpened, month, customer.Name);
+                    StatusMessage = string.Format(Strings.FmtStatementOpened, month, currentCustomer.Name);
                 else
                     ErrorMessage = Strings.ErrWhatsAppUnavailable;
             });
@@ -309,10 +316,16 @@ namespace MilkWala.ViewModels
             await RunSafeAsync(async () =>
             {
                 if (customer == null) return;
-                customer.IsActive = !customer.IsActive;
-                customer.UpdatedAt = DateTime.UtcNow;
-
-                await DbService.UpdateWithSyncAsync(customer);
+                var customerId = customer.Id;
+                await DbService.RunInTransactionAsync(connection =>
+                {
+                    var stored = connection.Find<Customer>(customerId)
+                        ?? throw new RecordNotFoundException(nameof(Customer), customerId);
+                    stored.IsActive = !stored.IsActive;
+                    stored.UpdatedAt = DateTime.UtcNow;
+                    connection.Update(stored);
+                    SyncQueueWriter.Enqueue(connection, stored, SyncOperation.Update);
+                });
                 await LoadCustomersAsync();
             });
         }
@@ -360,7 +373,15 @@ namespace MilkWala.ViewModels
             await RunSafeAsync(async () =>
             {
                 if (delivery == null) return;
-                StatusMessage = await ApplyStatusAsync(delivery, DeliveryStatus.Delivered);
+                try
+                {
+                    StatusMessage = await ApplyStatusAsync(delivery, DeliveryStatus.Delivered);
+                }
+                catch (BusinessRuleException ex)
+                {
+                    ErrorMessage = ex.Message;
+                    return;
+                }
                 await LoadDeliveriesAsync();
             });
         }
@@ -371,7 +392,15 @@ namespace MilkWala.ViewModels
             await RunSafeAsync(async () =>
             {
                 if (delivery == null) return;
-                StatusMessage = await ApplyStatusAsync(delivery, DeliveryStatus.Skipped);
+                try
+                {
+                    StatusMessage = await ApplyStatusAsync(delivery, DeliveryStatus.Skipped);
+                }
+                catch (BusinessRuleException ex)
+                {
+                    ErrorMessage = ex.Message;
+                    return;
+                }
                 await LoadDeliveriesAsync();
             });
         }
@@ -461,15 +490,22 @@ namespace MilkWala.ViewModels
         {
             await RunSafeAsync(async () =>
             {
-                if (ExpenseAmount <= 0) return;
+                if (ExpenseAmount <= 0)
+                {
+                    ErrorMessage = Strings.ErrExpenseAmountPositive;
+                    return;
+                }
 
                 await DbService.InitAsync();
 
+                var description = string.IsNullOrWhiteSpace(ExpenseDescription)
+                    ? EnumText.For(SelectedCategory)
+                    : ExpenseDescription.Trim();
                 var exp = new Expense
                 {
                     Category = SelectedCategory,
                     Amount = ExpenseAmount,
-                    Description = string.IsNullOrWhiteSpace(ExpenseDescription) ? SelectedCategory.ToString() : ExpenseDescription,
+                    Description = description,
                     Date = DateTime.Now
                 };
 
@@ -538,7 +574,7 @@ namespace MilkWala.ViewModels
                 await DbService.InitAsync();
 
                 var month = DateTime.Today;
-                ReportMonthLabel = $"Business Summary - {month:MMMM yyyy}";
+                ReportMonthLabel = string.Format(Strings.FmtBusinessSummary, month);
 
                 var monthStart = new DateTime(month.Year, month.Month, 1);
                 var deliveries = await DbService.GetDeliveriesBetweenAsync(monthStart, monthStart.AddMonths(1));
@@ -556,7 +592,7 @@ namespace MilkWala.ViewModels
 
             // What to have ready tomorrow: the same rules as delivery generation, so it matches the delivery list.
             var forecast = await _demandForecast.ForecastTomorrowDemandAsync();
-            TomorrowLabel = $"Milk needed tomorrow ({DateTime.Today.AddDays(1):ddd dd MMM})";
+            TomorrowLabel = string.Format(Strings.FmtMilkNeededTomorrow, DateTime.Today.AddDays(1));
             TomorrowDemand.Clear();
             foreach (var row in forecast.Where(r => r.SubscribedLitres > 0 || r.SpecialOrderExtraLitres > 0))
             {

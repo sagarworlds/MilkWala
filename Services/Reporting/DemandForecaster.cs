@@ -39,11 +39,27 @@ namespace MilkWala.Services.Reporting
             var day = date.Date;
             var activeCustomerIds = customers.Where(c => c.IsActive).Select(c => c.Id).ToHashSet();
 
-            var dueToday = subscriptions
-                .Where(s => activeCustomerIds.Contains(s.CustomerId) && SubscriptionRules.IsDueOn(s, day))
-                .ToList();
+            var taken = new HashSet<(int CustomerId, MilkType MilkType)>();
+            var dueToday = new List<Subscription>();
+            foreach (var s in subscriptions)
+            {
+                if (!activeCustomerIds.Contains(s.CustomerId) || !SubscriptionRules.IsDueOn(s, day))
+                    continue;
+
+                bool onHold = SubscriptionRules.IsPausedOn(s, day);
+                if (!onHold && (!double.IsFinite(s.QuantityLitres) || s.QuantityLitres <= 0))
+                    continue;
+                if (!double.IsFinite(s.QuantityLitres) || s.QuantityLitres < 0)
+                    continue;
+                if (!taken.Add((s.CustomerId, s.MilkType)))
+                    continue;
+
+                dueToday.Add(s);
+            }
+
             var extras = specialOrders
-                .Where(o => o.IsApproved && o.TargetDate.Date == day && activeCustomerIds.Contains(o.CustomerId))
+                .Where(o => o.IsApproved && o.TargetDate.Date == day && activeCustomerIds.Contains(o.CustomerId)
+                    && double.IsFinite(o.ExtraQuantityLitres) && o.ExtraQuantityLitres > 0)
                 .ToList();
 
             var results = new List<DemandForecastResult>();

@@ -69,17 +69,75 @@ namespace MilkWala.Converters
         }
     }
 
+    public class TransactionTypeToColorConverter : IValueConverter
+    {
+        public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        {
+            return (value as string) switch
+            {
+                "Credit" => Color.FromArgb("#10B981"),
+                "Debit" => Color.FromArgb("#EF4444"),
+                _ => Color.FromArgb("#6B7280")
+            };
+        }
+
+        public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        {
+            throw new NotSupportedException();
+        }
+    }
+
+    public class DeliveryStatusToGlyphConverter : IValueConverter
+    {
+        public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        {
+            return value is DeliveryStatus status
+                ? status switch
+                {
+                    DeliveryStatus.Delivered or DeliveryStatus.Extra => "✓",
+                    DeliveryStatus.Skipped => "✕",
+                    DeliveryStatus.Holiday => "⏸",
+                    DeliveryStatus.Missed => "!",
+                    DeliveryStatus.Pending => "•",
+                    _ => "?"
+                }
+                : "?";
+        }
+
+        public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        {
+            throw new NotSupportedException();
+        }
+    }
+
+    /// <summary>Translates known stored <see cref="MilkWala.Models.StoreOrder.Status"/> labels into the current language.</summary>
+    public class StoreOrderStatusConverter : IValueConverter
+    {
+        public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        {
+            if (value is string status && status is "Scheduled with tomorrow's milk" or "Scheduled for Delivery")
+                return Strings.StoreScheduledTomorrow;
+
+            return value?.ToString() ?? string.Empty;
+        }
+
+        public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        {
+            throw new NotSupportedException();
+        }
+    }
+
     public class CurrencyFormatConverter : IValueConverter
     {
         public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
         {
             if (value is decimal amount)
             {
-                return $"₹{amount:N2}";
+                return amount < 0 ? $"-₹{Math.Abs(amount):N2}" : $"₹{amount:N2}";
             }
-            if (value is double dblAmount)
+            if (value is double dblAmount && double.IsFinite(dblAmount))
             {
-                return $"₹{dblAmount:N2}";
+                return dblAmount < 0 ? $"-₹{Math.Abs(dblAmount):N2}" : $"₹{dblAmount:N2}";
             }
             return "₹0.00";
         }
@@ -140,6 +198,53 @@ namespace MilkWala.Converters
     /// Maps a bool to a colour. ConverterParameter is "ColorWhenTrue|ColorWhenFalse" as hex, e.g. "#10B981|#EF4444".
     /// Falls back to cool gray when the parameter is missing, so a mistake is visible but never crashes the page.
     /// </summary>
+    /// <summary>True when a <see cref="DateTime"/> is strictly after today (local date).</summary>
+    public class FutureDateToBoolConverter : IValueConverter
+    {
+        public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        {
+            return value is DateTime date && date.Date > DateTime.Today;
+        }
+
+        public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        {
+            throw new NotSupportedException();
+        }
+    }
+
+    /// <summary>False for <see cref="DeliveryStatus.Holiday"/> rows so vacation-hold days cannot be marked delivered/skipped.</summary>
+    public class IsNotHolidayConverter : IValueConverter
+    {
+        public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        {
+            return value is DeliveryStatus status && status != DeliveryStatus.Holiday;
+        }
+
+        public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        {
+            throw new NotSupportedException();
+        }
+    }
+
+    /// <summary>Green for zero/positive monetary amounts, red for negative losses.</summary>
+    public class AmountToColorConverter : IValueConverter
+    {
+        public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        {
+            return value switch
+            {
+                decimal d => d >= 0 ? Color.FromArgb("#10B981") : Color.FromArgb("#EF4444"),
+                double d when double.IsFinite(d) => d >= 0 ? Color.FromArgb("#10B981") : Color.FromArgb("#EF4444"),
+                _ => Color.FromArgb("#6B7280")
+            };
+        }
+
+        public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        {
+            throw new NotSupportedException();
+        }
+    }
+
     public class BoolToColorConverter : IValueConverter
     {
         private const string FallbackColor = "#6B7280";

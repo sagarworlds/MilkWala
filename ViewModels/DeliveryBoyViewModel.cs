@@ -63,8 +63,7 @@ namespace MilkWala.ViewModels
                 var routes = RouteAssignment.RoutesFor(user.Id, await DbService.GetAllAsync<DeliveryRoute>());
                 if (routes.Count == 0)
                 {
-                    StatusMessage = Strings.ErrNoRouteAssigned;
-                    ShowNothing(null, Strings.RouteNoneAssigned);
+                    ShowNothing(Strings.ErrNoRouteAssigned, Strings.RouteNoneAssigned);
                     return;
                 }
 
@@ -105,7 +104,16 @@ namespace MilkWala.ViewModels
             {
                 if (delivery == null) return;
 
-                StatusMessage = await ApplyStatusAsync(delivery, DeliveryStatus.Delivered);
+                try
+                {
+                    StatusMessage = await ApplyStatusAsync(delivery, DeliveryStatus.Delivered);
+                }
+                catch (BusinessRuleException ex)
+                {
+                    ErrorMessage = ex.Message;
+                    return;
+                }
+
                 await LoadRouteDeliveriesAsync();
             });
         }
@@ -117,17 +125,48 @@ namespace MilkWala.ViewModels
             {
                 if (delivery == null) return;
 
-                StatusMessage = await ApplyStatusAsync(delivery, DeliveryStatus.Skipped);
+                try
+                {
+                    StatusMessage = await ApplyStatusAsync(delivery, DeliveryStatus.Skipped);
+                }
+                catch (BusinessRuleException ex)
+                {
+                    ErrorMessage = ex.Message;
+                    return;
+                }
+
                 await LoadRouteDeliveriesAsync();
             });
         }
 
-        /// <summary>Changes the status and bills the customer in one transaction; returns the message to show.</summary>
+        /// <summary>
+        /// Verifies the signed-in user is still an active delivery person assigned to this delivery's customer route,
+        /// then changes the status and bills the customer in one transaction; returns the message to show.
+        /// </summary>
         private async Task<string> ApplyStatusAsync(Delivery delivery, DeliveryStatus status)
         {
+            var user = await _currentUser.GetCurrentUserAsync();
+            if (user == null || user.Role != UserRole.DeliveryBoy)
+                throw new BusinessRuleException(Strings.ErrNoStaffAccount);
+
+            var userId = user.Id;
             DeliveryChange? change = null;
             await DbService.RunInTransactionAsync(connection =>
-                change = DeliveryLedger.ChangeStatus(connection, delivery.Id, status, DateTime.Now));
+            {
+                var current = connection.Find<User>(userId);
+                if (current == null || !current.IsActive || current.Role != UserRole.DeliveryBoy)
+                    throw new BusinessRuleException(Strings.ErrNoStaffAccount);
+
+                var storedDelivery = connection.Find<Delivery>(delivery.Id)
+                    ?? throw new RecordNotFoundException(nameof(Delivery), delivery.Id);
+
+                var myRoutes = RouteAssignment.RoutesFor(current.Id, connection.Table<DeliveryRoute>().ToList());
+                var customer = connection.Find<Customer>(storedDelivery.CustomerId);
+                if (customer == null || !myRoutes.Any(r => r.Id == customer.RouteId))
+                    throw new BusinessRuleException(Strings.ErrDeliveryNotOnRoute);
+
+                change = DeliveryLedger.ChangeStatus(connection, storedDelivery.Id, status, DateTime.Now);
+            });
             return change!.Summary();
         }
     }

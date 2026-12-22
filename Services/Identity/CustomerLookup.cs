@@ -22,12 +22,15 @@ namespace MilkWala.Services.Identity
             var user = users.FirstOrDefault(u => u.Role == UserRole.Customer && MobileNumber.Normalize(u.MobileNumber) == key);
             if (user != null)
             {
+                if (!user.IsActive)
+                    return null;
+
                 var profile = customerList.FirstOrDefault(c => c.UserId == user.Id);
                 if (profile != null)
-                    return profile;
+                    return profile.IsActive ? profile : null;
             }
 
-            return customerList.FirstOrDefault(c => MobileNumber.Normalize(c.Mobile) == key);
+            return customerList.FirstOrDefault(c => c.IsActive && MobileNumber.Normalize(c.Mobile) == key);
         }
     }
 }

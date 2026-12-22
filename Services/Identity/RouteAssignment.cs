@@ -7,10 +7,12 @@ namespace MilkWala.Services.Identity
     {
         /// <summary>The routes assigned to the delivery person with this user id, in route order.</summary>
         public static IReadOnlyList<DeliveryRoute> RoutesFor(int deliveryUserId, IEnumerable<DeliveryRoute> routes) =>
-            routes.Where(r => r.AssignedDeliveryBoyId == deliveryUserId)
-                  .OrderBy(r => r.SequenceOrder)
-                  .ThenBy(r => r.Id)
-                  .ToList();
+            deliveryUserId <= 0
+                ? Array.Empty<DeliveryRoute>()
+                : routes.Where(r => r.AssignedDeliveryBoyId == deliveryUserId)
+                        .OrderBy(r => r.SequenceOrder)
+                        .ThenBy(r => r.Id)
+                        .ToList();
 
         /// <summary>
         /// Only the deliveries whose customer lives on one of <paramref name="myRoutes"/>, in route order and then by

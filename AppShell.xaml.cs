@@ -1,5 +1,6 @@
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Storage;
+using MilkWala.Models;
 using MilkWala.Services.Identity;
 using MilkWala.Views.Vendor;
 
@@ -7,6 +8,12 @@ namespace MilkWala
 {
     public partial class AppShell : Shell
     {
+        public static bool TryResolveActiveRole(out UserRole role)
+        {
+            string stored = Preferences.Default.Get(SessionKeys.ActiveRole, string.Empty);
+            return Enum.TryParse(stored, ignoreCase: false, out role);
+        }
+
         public AppShell()
         {
             InitializeComponent();
@@ -14,20 +21,13 @@ namespace MilkWala
             // Pushed from the Customers page (not a tab).
             Routing.RegisterRoute("routes", typeof(RoutesPage));
 
-            string role = Preferences.Default.Get(SessionKeys.ActiveRole, "Customer");
-
-            if (role == "Vendor")
+            var role = TryResolveActiveRole(out var parsed) ? parsed : UserRole.Customer;
+            CurrentItem = role switch
             {
-                CurrentItem = VendorTabBar;
-            }
-            else if (role == "DeliveryBoy")
-            {
-                CurrentItem = DeliveryTabBar;
-            }
-            else
-            {
-                CurrentItem = CustomerTabBar;
-            }
+                UserRole.Vendor => VendorTabBar,
+                UserRole.DeliveryBoy => DeliveryTabBar,
+                _ => CustomerTabBar
+            };
         }
     }
 }

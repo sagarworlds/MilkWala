@@ -7,13 +7,11 @@ namespace MilkWala
 {
     public partial class App : Application
     {
-        private readonly AuthPage _authPage;
         private readonly IServiceProvider _services;
 
-        public App(AuthPage authPage, LocalizationService localization, IServiceProvider services)
+        public App(LocalizationService localization, IServiceProvider services)
         {
             InitializeComponent();
-            _authPage = authPage;
             _services = services;
 
             // Text is read when a screen loads, so a language change rebuilds the visible screens.
@@ -22,7 +20,7 @@ namespace MilkWala
 
         protected override Window CreateWindow(IActivationState? activationState)
         {
-            return new Window(_authPage);
+            return new Window(_services.GetRequiredService<AuthPage>());
         }
 
         private void OnLanguageChanged(object? sender, EventArgs e)
@@ -33,8 +31,8 @@ namespace MilkWala
                 if (window == null)
                     return;
 
-                // Signed in: rebuild the role's shell (it opens on that role's first tab). Signed out: a fresh login page.
-                window.Page = window.Page is Shell
+                // Signed in with a valid role: rebuild the role's shell. Otherwise show a fresh login page.
+                window.Page = window.Page is Shell && AppShell.TryResolveActiveRole(out _)
                     ? new AppShell()
                     : _services.GetRequiredService<AuthPage>();
             });

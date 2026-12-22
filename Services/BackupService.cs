@@ -72,16 +72,30 @@ namespace MilkWala.Services
 
         private async Task<string> SnapshotAsync(string fileName)
         {
-            await _db.InitAsync();
-
             var path = Path.Combine(_db.BackupFolder, fileName);
             Directory.CreateDirectory(_db.BackupFolder);
             if (File.Exists(path))
                 throw new BusinessRuleException(Strings.ErrBackupNameExists);
 
-            await _db.Database.ExecuteAsync(SqliteBackup.SnapshotSql, path);
-            SqliteBackup.Validate(path); // never report success for a file that could not be restored
-            return path;
+            try
+            {
+                await _db.ExecuteSnapshotAsync(path);
+                SqliteBackup.Validate(path); // never report success for a file that could not be restored
+                return path;
+            }
+            catch
+            {
+                try
+                {
+                    if (File.Exists(path))
+                        File.Delete(path);
+                }
+                catch (Exception deleteEx)
+                {
+                    _logger.LogWarning(deleteEx, "Could not delete incomplete backup file {BackupPath}", path);
+                }
+                throw;
+            }
         }
     }
 }

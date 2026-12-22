@@ -110,7 +110,7 @@
                     <Entry Text="{Binding MobileNumber}"
                            Placeholder="{x:Static loc:Strings.MobileNumber}"
                            Keyboard="Telephone"
-                           MaxLength="10"
+                           MaxLength="20"
                            BackgroundColor="#0F172A"
                            TextColor="White"
                            PlaceholderColor="#64748B"
@@ -144,10 +144,16 @@
                     </VerticalStackLayout>
 
                     <Label Text="{Binding StatusMessage}"
-                           TextColor="#F59E0B"
+                           TextColor="#6EE7B7"
                            FontSize="13"
                            HorizontalOptions="Center"
                            IsVisible="{Binding StatusMessage, Converter={StaticResource StringHasTextConverter}}"/>
+
+                    <Label Text="{Binding ErrorMessage}"
+                           TextColor="#FCA5A5"
+                           FontSize="13"
+                           HorizontalOptions="Center"
+                           IsVisible="{Binding ErrorMessage, Converter={StaticResource StringHasTextConverter}}"/>
                 </VerticalStackLayout>
             </Border>
 

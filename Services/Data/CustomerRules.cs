@@ -28,7 +28,7 @@ namespace MilkWala.Services.Data
             var cleanMobile = MobileNumber.Normalize(mobile);
             if (cleanMobile.Length == 0)
                 throw new BusinessRuleException(Strings.ErrEnterValidMobile);
-            if (litres <= 0)
+            if (!double.IsFinite(litres) || litres <= 0 || litres > 1_000_000)
                 throw new BusinessRuleException(Strings.ErrDailyQuantityPositive);
             if (routeId > 0 && connection.Find<DeliveryRoute>(routeId) == null)
                 throw new BusinessRuleException(Strings.ErrRouteGone);
