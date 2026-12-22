@@ -25,9 +25,13 @@
                                         <Label Text="{Binding StaffName, StringFormat={x:Static loc:Strings.FmtDeliveryBy}}" FontSize="12" TextColor="#0EA5E9" FontAttributes="Bold"/>
                                         <Label Text="{Binding CustomerCountText}" FontSize="11" TextColor="#94A3B8"/>
                                     </VerticalStackLayout>
-                                    <!-- Deleting asks for confirmation first, so it is handled in the page code-behind. -->
-                                    <Button Grid.Column="1" Text="{x:Static loc:Strings.Delete}" Clicked="OnDeleteClicked"
-                                            BackgroundColor="#EF4444" TextColor="White" FontSize="11" CornerRadius="8" HeightRequest="36" VerticalOptions="Center"/>
+                                    <!-- Deleting asks for confirmation first, so both buttons are handled in the page code-behind. -->
+                                    <VerticalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
+                                        <Button Text="{x:Static loc:Strings.Edit}" Clicked="OnEditRouteClicked"
+                                                BackgroundColor="#0EA5E9" TextColor="White" FontSize="11" CornerRadius="8" HeightRequest="36"/>
+                                        <Button Text="{x:Static loc:Strings.Delete}" Clicked="OnDeleteClicked"
+                                                BackgroundColor="#EF4444" TextColor="White" FontSize="11" CornerRadius="8" HeightRequest="36"/>
+                                    </VerticalStackLayout>
                                 </Grid>
                             </Border>
                         </DataTemplate>
@@ -37,12 +41,17 @@
                 <!-- Add a route -->
                 <Border StrokeShape="RoundRectangle 16" BackgroundColor="White" Stroke="#E2E8F0" Padding="16">
                     <VerticalStackLayout Spacing="12">
-                        <Label Text="{x:Static loc:Strings.AddARoute}" FontSize="16" FontAttributes="Bold" TextColor="#0F172A"/>
+                        <Label Text="{Binding RouteFormTitle}" FontSize="16" FontAttributes="Bold" TextColor="#0F172A"/>
+                        <Label Text="{Binding EditingRouteHint}" IsVisible="{Binding IsEditingRoute}" FontSize="12" TextColor="#0EA5E9"/>
                         <Entry Text="{Binding NewRouteName}" Placeholder="{x:Static loc:Strings.RouteNameEGRouteC}" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
                         <Entry Text="{Binding NewRouteArea}" Placeholder="{x:Static loc:Strings.AreaCoveredOptional}" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
-                        <Label Text="{x:Static loc:Strings.DeliveryPerson}" FontSize="12" TextColor="#475569"/>
-                        <Picker ItemsSource="{Binding StaffChoices}" ItemDisplayBinding="{Binding Name}" SelectedItem="{Binding NewRouteStaff}" BackgroundColor="#F1F5F9" TextColor="#0F172A"/>
-                        <Button Text="{x:Static loc:Strings.AddRoute}" Command="{Binding AddRouteCommand}" BackgroundColor="#0EA5E9" TextColor="White" FontAttributes="Bold" CornerRadius="8" HeightRequest="44"/>
+                        <!-- Who delivers is changed in the "Change who delivers" card, so it is only asked for on a new route. -->
+                        <VerticalStackLayout Spacing="12" IsVisible="{Binding IsEditingRoute, Converter={StaticResource InverseBoolConverter}}">
+                            <Label Text="{x:Static loc:Strings.DeliveryPerson}" FontSize="12" TextColor="#475569"/>
+                            <Picker ItemsSource="{Binding StaffChoices}" ItemDisplayBinding="{Binding Name}" SelectedItem="{Binding NewRouteStaff}" BackgroundColor="#F1F5F9" TextColor="#0F172A"/>
+                        </VerticalStackLayout>
+                        <Button Text="{Binding RouteSubmitText}" Command="{Binding SaveRouteCommand}" BackgroundColor="#0EA5E9" TextColor="White" FontAttributes="Bold" CornerRadius="8" HeightRequest="44"/>
+                        <Button Text="{x:Static loc:Strings.Cancel}" Command="{Binding CancelEditRouteCommand}" IsVisible="{Binding IsEditingRoute}" BackgroundColor="#6B7280" TextColor="White" CornerRadius="8" HeightRequest="40"/>
                     </VerticalStackLayout>
                 </Border>
 
@@ -64,6 +73,29 @@
                         <Entry Text="{Binding NewStaffMobile}" Placeholder="{x:Static loc:Strings.MobileNumber2}" Keyboard="Telephone" MaxLength="20" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
                         <Label Text="{x:Static loc:Strings.TheySignInWithThisNumber}" FontSize="11" TextColor="#94A3B8"/>
                         <Button Text="{x:Static loc:Strings.AddDeliveryPerson}" Command="{Binding AddStaffCommand}" BackgroundColor="#10B981" TextColor="White" FontAttributes="Bold" CornerRadius="8" HeightRequest="44"/>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Everyone who delivers, with the option to switch someone off -->
+                <Border StrokeShape="RoundRectangle 16" BackgroundColor="White" Stroke="#E2E8F0" Padding="16">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="{x:Static loc:Strings.DeliveryStaffTitle}" FontSize="16" FontAttributes="Bold" TextColor="#0F172A"/>
+                        <Label Text="{x:Static loc:Strings.NoStaffYet}" IsVisible="{Binding HasNoStaff}" FontSize="12" TextColor="#94A3B8"/>
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding StaffList}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid ColumnDefinitions="*, Auto" Padding="0,6">
+                                        <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                            <Label Text="{Binding Name}" FontSize="14" FontAttributes="Bold" TextColor="#0F172A"/>
+                                            <Label Text="{Binding Mobile}" FontSize="12" TextColor="#64748B"/>
+                                            <Label Text="{Binding RouteCountText}" FontSize="11" TextColor="#94A3B8"/>
+                                        </VerticalStackLayout>
+                                        <Button Grid.Column="1" Text="{Binding IsActive, Converter={StaticResource BoolToTextConverter}, ConverterParameter={x:Static loc:Strings.BoolDeactivateActivate}}"
+                                                Clicked="OnToggleStaffClicked" BackgroundColor="#64748B" TextColor="White" FontSize="11" CornerRadius="8" HeightRequest="36" VerticalOptions="Center"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
                     </VerticalStackLayout>
                 </Border>
 

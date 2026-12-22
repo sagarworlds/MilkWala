@@ -38,6 +38,12 @@ namespace MilkWala.ViewModels
         [ObservableProperty]
         private ObservableCollection<MilkProcurement> _procurements = new();
 
+        [ObservableProperty]
+        private ObservableCollection<SupplierPayment> _payments = new();
+
+        [ObservableProperty]
+        private bool _hasNoPayments = true;
+
         // --- payout
         [ObservableProperty]
         private decimal _selectedSupplierOutstanding;
@@ -101,6 +107,14 @@ namespace MilkWala.ViewModels
                 {
                     Procurements.Add(p);
                 }
+
+                var payments = await DbService.GetAllAsync<SupplierPayment>();
+                Payments.Clear();
+                foreach (var p in payments.OrderByDescending(x => x.Date).ThenByDescending(x => x.Id))
+                {
+                    Payments.Add(p);
+                }
+                HasNoPayments = Payments.Count == 0;
 
                 CalculateRate();
             });

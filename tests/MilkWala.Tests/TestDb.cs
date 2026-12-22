@@ -15,6 +15,7 @@ internal sealed class TestDb : IDisposable
         Connection.CreateTable<StoreOrder>();
         Connection.CreateTable<FarmerSupplier>();
         Connection.CreateTable<MilkProcurement>();
+        Connection.CreateTable<SupplierPayment>();
         Connection.CreateTable<SyncQueueItem>();
         Connection.CreateTable<Subscription>();
         Connection.CreateTable<Product>();

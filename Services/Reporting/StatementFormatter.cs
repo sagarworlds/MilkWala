@@ -1,3 +1,5 @@
+using System.Globalization;
+using MilkWala.Localization;
 using MilkWala.Models;
 
 namespace MilkWala.Services.Reporting
@@ -7,9 +9,9 @@ namespace MilkWala.Services.Reporting
     {
         /// <summary>
         /// Statement for the calendar month containing <paramref name="month"/>: one line per billed delivery,
-        /// the totals, and what the customer currently holds or owes. Deliveries from other months are ignored,
-        /// so the period shown always matches the figures. Amounts use fixed (invariant) formatting so the text is
-        /// the same on every device.
+        /// the totals, and what the customer currently holds or owes. The wording follows the app's current language.
+        /// Deliveries from other months are ignored, so the period shown always matches the figures. Numbers and dates
+        /// use fixed (invariant) formatting so the figures read the same on every device.
         /// </summary>
         public static string Build(Customer customer, IEnumerable<Delivery> deliveries, DateTime month)
         {
@@ -27,30 +29,32 @@ namespace MilkWala.Services.Reporting
                 .Distinct()
                 .Count();
 
+            static string Fmt(string format, params object[] args) => string.Format(CultureInfo.InvariantCulture, format, args);
+
             var lines = new List<string>
             {
-                "🧾 *MilkWala Monthly Statement*",
-                FormattableString.Invariant($"Customer: *{customer.Name}*"),
-                FormattableString.Invariant($"Mobile: {customer.Mobile}"),
-                FormattableString.Invariant($"Period: {month:MMMM yyyy}"),
+                Strings.StmtTitle,
+                Fmt(Strings.FmtStmtCustomer, customer.Name),
+                Fmt(Strings.FmtStmtMobile, customer.Mobile),
+                Fmt(Strings.FmtStmtPeriod, month),
                 "--------------------------------"
             };
 
             foreach (var d in billed)
-                lines.Add(FormattableString.Invariant($"{d.DeliveryDate:dd MMM}  {d.QuantityLitres:0.0#} L {d.MilkType}  ₹{d.TotalPrice:N2}"));
+                lines.Add(Fmt(Strings.FmtStmtLine, d.DeliveryDate, d.QuantityLitres, EnumText.For(d.MilkType), d.TotalPrice));
             if (billed.Count == 0)
-                lines.Add("No deliveries this month.");
+                lines.Add(Strings.StmtNoDeliveries);
 
             lines.Add("--------------------------------");
-            lines.Add(FormattableString.Invariant($"✅ Days delivered: {billedDays}"));
+            lines.Add(Fmt(Strings.FmtStmtDaysDelivered, billedDays));
             if (notDeliveredDays > 0)
-                lines.Add(FormattableString.Invariant($"⏸️ Days skipped / on hold: {notDeliveredDays}"));
-            lines.Add(FormattableString.Invariant($"🥛 Total litres: {DeliveryStats.Litres(inMonth):0.0#} L"));
-            lines.Add(FormattableString.Invariant($"💰 Total bill: ₹{DeliveryStats.Revenue(inMonth):N2}"));
-            lines.Add(FormattableString.Invariant($"💳 Wallet balance: ₹{customer.WalletBalance:N2}"));
-            lines.Add(FormattableString.Invariant($"⚠️ Outstanding dues: ₹{customer.OutstandingBalance:N2}"));
+                lines.Add(Fmt(Strings.FmtStmtDaysSkipped, notDeliveredDays));
+            lines.Add(Fmt(Strings.FmtStmtTotalLitres, DeliveryStats.Litres(inMonth)));
+            lines.Add(Fmt(Strings.FmtStmtTotalBill, DeliveryStats.Revenue(inMonth)));
+            lines.Add(Fmt(Strings.FmtStmtWallet, customer.WalletBalance));
+            lines.Add(Fmt(Strings.FmtStmtDues, customer.OutstandingBalance));
             lines.Add("--------------------------------");
-            lines.Add("Thank you for choosing MilkWala Dairy!");
+            lines.Add(Strings.StmtThanks);
 
             return string.Join(Environment.NewLine, lines);
         }

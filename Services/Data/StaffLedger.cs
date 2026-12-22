@@ -33,5 +33,35 @@ namespace MilkWala.Services.Data
             SyncQueueWriter.Enqueue(connection, user, SyncOperation.Insert);
             return user;
         }
+
+        /// <summary>
+        /// Deactivates a delivery person or brings them back. An inactive account is shown no deliveries and cannot
+        /// mark any; the demo login itself still accepts the number. A person who still runs routes cannot be
+        /// deactivated: their deliveries would belong to nobody who can deliver them.
+        /// </summary>
+        /// <exception cref="RecordNotFoundException">The account does not exist.</exception>
+        /// <exception cref="BusinessRuleException">The account is not delivery staff, or still runs routes.</exception>
+        public static User SetActive(SQLiteConnection connection, int userId, bool active)
+        {
+            var user = connection.Find<User>(userId)
+                ?? throw new RecordNotFoundException(nameof(User), userId);
+            if (user.Role != UserRole.DeliveryBoy)
+                throw new BusinessRuleException(string.Format(Strings.FmtErrNotStaffAccount, user.Name));
+
+            if (user.IsActive == active)
+                return user; // nothing to change, nothing to sync
+
+            if (!active)
+            {
+                int routes = connection.Table<DeliveryRoute>().Where(r => r.AssignedDeliveryBoyId == userId).Count();
+                if (routes > 0)
+                    throw new BusinessRuleException(string.Format(Strings.FmtErrStaffHasRoutes, user.Name, routes));
+            }
+
+            user.IsActive = active;
+            connection.Update(user);
+            SyncQueueWriter.Enqueue(connection, user, SyncOperation.Update);
+            return user;
+        }
     }
 }

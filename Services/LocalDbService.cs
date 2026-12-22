@@ -157,6 +157,7 @@ namespace MilkWala.Services
                 await db.CreateTableAsync<SpecialOrder>();
                 await db.CreateTableAsync<FarmerSupplier>();
                 await db.CreateTableAsync<MilkProcurement>();
+                await db.CreateTableAsync<SupplierPayment>();
                 await db.CreateTableAsync<DairyProduct>();
                 await db.CreateTableAsync<StoreOrder>();
                 await db.CreateTableAsync<SyncQueueItem>();

@@ -187,4 +187,39 @@ public class SupplierLedgerTests
         using var db = new TestDb();
         Assert.Throws<RecordNotFoundException>(() => SupplierLedger.Pay(db.Connection, 999, 10m));
     }
+
+    // ---- Payment history
+
+    [Fact]
+    public void Every_payment_is_recorded_with_what_it_settled_and_queued_for_sync()
+    {
+        using var db = new TestDb();
+        var farm = Add(db);
+        Buy(db, farm, 100, 44m, new DateTime(2026, 11, 1)); // 4400
+        Buy(db, farm, 50, 44m, new DateTime(2026, 11, 2));  // 2200
+
+        var paidAt = new DateTime(2026, 11, 5, 10, 30, 0);
+        db.InTransaction(c => SupplierLedger.Pay(c, farm.Id, 4400m, paidAt));
+        Pay(db, farm, 1000m);
+
+        var history = db.Connection.Table<SupplierPayment>().OrderBy(p => p.Id).ToList();
+        Assert.Equal(2, history.Count);
+        Assert.Equal(farm.Id, history[0].SupplierId);
+        Assert.Equal("Ramesh Farm", history[0].SupplierName);
+        Assert.Equal(4400m, history[0].Amount);
+        Assert.Equal(1, history[0].PurchasesSettled);
+        Assert.Equal(paidAt, history[0].Date);
+        Assert.Equal(2, db.Connection.Table<SyncQueueItem>().Count(q => q.TableName == "SupplierPayments"));
+    }
+
+    [Fact]
+    public void A_refused_payment_leaves_no_history()
+    {
+        using var db = new TestDb();
+        var farm = Add(db);
+
+        Assert.ThrowsAny<Exception>(() => Pay(db, farm, 500m)); // nothing is owed
+
+        Assert.Equal(0, db.Count<SupplierPayment>());
+    }
 }
