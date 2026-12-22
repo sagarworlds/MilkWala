@@ -31,8 +31,8 @@
                 <!-- Complaints History List -->
                 <Label Text="{x:Static loc:Strings.MySupportTickets}" FontSize="16" FontAttributes="Bold" TextColor="#1E293B" Margin="0,8,0,0"/>
 
-                <CollectionView ItemsSource="{Binding Complaints}">
-                    <CollectionView.ItemTemplate>
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Complaints}">
+                    <BindableLayout.ItemTemplate>
                         <DataTemplate>
                             <Border StrokeShape="RoundRectangle 12" BackgroundColor="White" Stroke="#E2E8F0" Padding="12" Margin="0,4">
                                 <VerticalStackLayout Spacing="6">
@@ -52,8 +52,8 @@
                                 </VerticalStackLayout>
                             </Border>
                         </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
 
             </VerticalStackLayout>
         </ScrollView>

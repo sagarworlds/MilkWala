@@ -72,8 +72,8 @@
                                 BackgroundColor="#8B5CF6" TextColor="White" FontAttributes="Bold" CornerRadius="8" HeightRequest="44"/>
 
                         <Label Text="{x:Static loc:Strings.YourUpcomingExtraOrders}" FontSize="13" FontAttributes="Bold" TextColor="#0F172A" Margin="0,6,0,0"/>
-                        <CollectionView ItemsSource="{Binding UpcomingExtras}">
-                            <CollectionView.ItemTemplate>
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding UpcomingExtras}">
+                            <BindableLayout.ItemTemplate>
                                 <DataTemplate>
                                     <Grid ColumnDefinitions="*, Auto" Padding="0,4">
                                         <VerticalStackLayout Grid.Column="0">
@@ -94,8 +94,8 @@
                                                 BackgroundColor="#EF4444" TextColor="White" FontSize="11" CornerRadius="8" HeightRequest="34"/>
                                     </Grid>
                                 </DataTemplate>
-                            </CollectionView.ItemTemplate>
-                        </CollectionView>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
                     </VerticalStackLayout>
                 </Border>
 

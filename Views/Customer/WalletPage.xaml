@@ -10,58 +10,59 @@
     <Grid RowDefinitions="Auto, *">
         <controls:SyncHeaderView Grid.Row="0"/>
 
-        <ScrollView Grid.Row="1" Padding="16">
-            <VerticalStackLayout Spacing="16">
+        <!-- The list scrolls the whole page, so rows are reused; the rest of the page is its header and footer. -->
+        <CollectionView Grid.Row="1" Margin="16,0" ItemsSource="{Binding Transactions}">
+            <CollectionView.Header>
+                <VerticalStackLayout Spacing="16" Padding="0,16">
+                    <!-- Wallet Card -->
+                    <Border StrokeShape="RoundRectangle 16" BackgroundColor="#0F172A" Padding="20" StrokeThickness="0">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="{x:Static loc:Strings.CurrentWalletBalance}" FontSize="13" TextColor="#94A3B8"/>
+                            <Label Text="{Binding Balance, Converter={StaticResource CurrencyFormatConverter}}" FontSize="32" FontAttributes="Bold" TextColor="#10B981"/>
+                            <Label Text="{x:Static loc:Strings.AutoDebitActiveForDailyDeliveries}" FontSize="11" TextColor="#CBD5E1"/>
+                        </VerticalStackLayout>
+                    </Border>
 
-                <!-- Wallet Card -->
-                <Border StrokeShape="RoundRectangle 16" BackgroundColor="#0F172A" Padding="20" StrokeThickness="0">
-                    <VerticalStackLayout Spacing="8">
-                        <Label Text="{x:Static loc:Strings.CurrentWalletBalance}" FontSize="13" TextColor="#94A3B8"/>
-                        <Label Text="{Binding Balance, Converter={StaticResource CurrencyFormatConverter}}" FontSize="32" FontAttributes="Bold" TextColor="#10B981"/>
-                        <Label Text="{x:Static loc:Strings.AutoDebitActiveForDailyDeliveries}" FontSize="11" TextColor="#CBD5E1"/>
-                    </VerticalStackLayout>
-                </Border>
+                    <!-- Recharge Simulator Card -->
+                    <Border StrokeShape="RoundRectangle 16" BackgroundColor="White" Stroke="#E2E8F0" Padding="16">
+                        <VerticalStackLayout Spacing="14">
+                            <Label Text="{x:Static loc:Strings.QuickWalletRechargeUpiCash}" FontSize="16" FontAttributes="Bold" TextColor="#0F172A"/>
 
-                <!-- Recharge Simulator Card -->
-                <Border StrokeShape="RoundRectangle 16" BackgroundColor="White" Stroke="#E2E8F0" Padding="16">
-                    <VerticalStackLayout Spacing="14">
-                        <Label Text="{x:Static loc:Strings.QuickWalletRechargeUpiCash}" FontSize="16" FontAttributes="Bold" TextColor="#0F172A"/>
+                            <Grid ColumnDefinitions="*, *, *" ColumnSpacing="8">
+                                <Button Grid.Column="0" Text="+ ₹200" Command="{Binding AddMoneyCommand}" CommandParameter="200" BackgroundColor="#F1F5F9" TextColor="#0EA5E9" CornerRadius="8"/>
+                                <Button Grid.Column="1" Text="+ ₹500" Command="{Binding AddMoneyCommand}" CommandParameter="500" BackgroundColor="#F1F5F9" TextColor="#0EA5E9" CornerRadius="8"/>
+                                <Button Grid.Column="2" Text="+ ₹1000" Command="{Binding AddMoneyCommand}" CommandParameter="1000" BackgroundColor="#F1F5F9" TextColor="#0EA5E9" CornerRadius="8"/>
+                            </Grid>
 
-                        <Grid ColumnDefinitions="*, *, *" ColumnSpacing="8">
-                            <Button Grid.Column="0" Text="+ ₹200" Command="{Binding AddMoneyCommand}" CommandParameter="200" BackgroundColor="#F1F5F9" TextColor="#0EA5E9" CornerRadius="8"/>
-                            <Button Grid.Column="1" Text="+ ₹500" Command="{Binding AddMoneyCommand}" CommandParameter="500" BackgroundColor="#F1F5F9" TextColor="#0EA5E9" CornerRadius="8"/>
-                            <Button Grid.Column="2" Text="+ ₹1000" Command="{Binding AddMoneyCommand}" CommandParameter="1000" BackgroundColor="#F1F5F9" TextColor="#0EA5E9" CornerRadius="8"/>
+                            <Entry Text="{Binding RechargeAmount}" Placeholder="{x:Static loc:Strings.EnterCustomAmount}" Keyboard="Numeric" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
+
+                            <Button Text="{x:Static loc:Strings.ProceedToPayViaUpi}" Command="{Binding AddMoneyCommand}" BackgroundColor="#10B981" TextColor="White" FontAttributes="Bold" CornerRadius="8" HeightRequest="44"/>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- Transactions History -->
+                    <Label Text="{x:Static loc:Strings.TransactionHistory}" FontSize="16" FontAttributes="Bold" TextColor="#1E293B" Margin="0,8,0,0"/>
+                </VerticalStackLayout>
+            </CollectionView.Header>
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <Border StrokeShape="RoundRectangle 12" BackgroundColor="White" Stroke="#E2E8F0" Padding="12" Margin="0,4">
+                        <Grid ColumnDefinitions="*, Auto">
+                            <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                <Label Text="{Binding Description}" FontSize="13" FontAttributes="Bold" TextColor="#0F172A"/>
+                                <Label Text="{Binding Date, StringFormat='{0:dd MMM yyyy, hh:mm tt}'}" FontSize="11" TextColor="#94A3B8"/>
+                            </VerticalStackLayout>
+
+                            <Label Grid.Column="1" Text="{Binding Amount, Converter={StaticResource CurrencyFormatConverter}}"
+                                   FontSize="15" FontAttributes="Bold"
+                                   TextColor="{Binding TransactionType, Converter={StaticResource TransactionTypeToColorConverter}}" VerticalOptions="Center"/>
                         </Grid>
-
-                        <Entry Text="{Binding RechargeAmount}" Placeholder="{x:Static loc:Strings.EnterCustomAmount}" Keyboard="Numeric" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
-
-                        <Button Text="{x:Static loc:Strings.ProceedToPayViaUpi}" Command="{Binding AddMoneyCommand}" BackgroundColor="#10B981" TextColor="White" FontAttributes="Bold" CornerRadius="8" HeightRequest="44"/>
-                    </VerticalStackLayout>
-                </Border>
-
-                <!-- Transactions History -->
-                <Label Text="{x:Static loc:Strings.TransactionHistory}" FontSize="16" FontAttributes="Bold" TextColor="#1E293B" Margin="0,8,0,0"/>
-
-                <CollectionView ItemsSource="{Binding Transactions}">
-                    <CollectionView.ItemTemplate>
-                        <DataTemplate>
-                            <Border StrokeShape="RoundRectangle 12" BackgroundColor="White" Stroke="#E2E8F0" Padding="12" Margin="0,4">
-                                <Grid ColumnDefinitions="*, Auto">
-                                    <VerticalStackLayout Grid.Column="0" Spacing="2">
-                                        <Label Text="{Binding Description}" FontSize="13" FontAttributes="Bold" TextColor="#0F172A"/>
-                                        <Label Text="{Binding Date, StringFormat='{0:dd MMM yyyy, hh:mm tt}'}" FontSize="11" TextColor="#94A3B8"/>
-                                    </VerticalStackLayout>
-
-                                    <Label Grid.Column="1" Text="{Binding Amount, Converter={StaticResource CurrencyFormatConverter}}"
-                                           FontSize="15" FontAttributes="Bold"
-                                           TextColor="{Binding TransactionType, Converter={StaticResource TransactionTypeToColorConverter}}" VerticalOptions="Center"/>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
-
-            </VerticalStackLayout>
-        </ScrollView>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+            <CollectionView.Footer>
+                <BoxView HeightRequest="16" Color="Transparent"/>
+            </CollectionView.Footer>
+        </CollectionView>
     </Grid>
 </ContentPage>

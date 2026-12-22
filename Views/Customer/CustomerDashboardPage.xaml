@@ -114,8 +114,8 @@
                 <!-- Recent Deliveries List -->
                 <Label Text="{x:Static loc:Strings.RecentDeliveries}" FontSize="16" FontAttributes="Bold" TextColor="#1E293B" Margin="0,8,0,0"/>
 
-                <CollectionView ItemsSource="{Binding RecentDeliveries}">
-                    <CollectionView.ItemTemplate>
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding RecentDeliveries}">
+                    <BindableLayout.ItemTemplate>
                         <DataTemplate>
                             <Border StrokeShape="RoundRectangle 12" BackgroundColor="White" Stroke="#E2E8F0" Padding="12" Margin="0,4">
                                 <Grid ColumnDefinitions="Auto, *, Auto">
@@ -136,8 +136,8 @@
                                 </Grid>
                             </Border>
                         </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
 
             </VerticalStackLayout>
         </ScrollView>

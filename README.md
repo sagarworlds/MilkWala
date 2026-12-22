@@ -133,6 +133,7 @@ CI runs these tests and an Android build of the app on every pull request.
 - **Messages:** `StatusMessage` (outcome of an action) and `ErrorMessage` (rule broken / failure) live on `BaseViewModel` and are shown in the shared header on every page. Throw `BusinessRuleException` for a rule the user can fix; its text is shown as is.
 - **Screen text:** never hardcode it. Add the text to all three dictionaries in `Localization/Translations.cs` and use `{x:Static loc:Strings.Key}` in XAML (or `Strings.Key` in code); tests fail on a missing translation, a mismatched `{0}` parameter, a misspelt key or hardcoded English in a screen. Changing language rebuilds the screens, so text is read when a screen loads.
 - **View-model commands:** wrap the body in `RunSafeAsync` so failures are logged and shown in the header banner instead of leaving the screen busy.
+- **Lists:** never put a `CollectionView` inside a `ScrollView` or a stack; it gets unlimited height, builds every row and can be clipped. For a list that grows, make the `CollectionView` the page's only scroller and put the rest of the page in its `Header` / `Footer`; for a short list, use `BindableLayout`. A test enforces this.
 
 ---
 
