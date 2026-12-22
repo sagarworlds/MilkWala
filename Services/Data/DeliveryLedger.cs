@@ -58,6 +58,9 @@ namespace MilkWala.Services.Data
             var delivery = connection.Find<Delivery>(deliveryId)
                 ?? throw new RecordNotFoundException(nameof(Delivery), deliveryId);
 
+            if (delivery.Status == DeliveryStatus.Holiday && newStatus != DeliveryStatus.Holiday)
+                throw new BusinessRuleException(Strings.ErrHolidayCannotChange);
+
             bool wasBilled = DeliveryStats.IsFulfilled(delivery.Status);
             bool willBill = DeliveryStats.IsFulfilled(newStatus);
 
@@ -113,7 +116,7 @@ namespace MilkWala.Services.Data
 
                 // If the customer has already paid part of those dues off (a recharge clears dues), that part is no
                 // longer owed, so it goes back to their wallet instead of driving the dues negative.
-                duesReduced = Math.Min(customer.OutstandingBalance, toDues);
+                duesReduced = Math.Min(Math.Max(customer.OutstandingBalance, 0m), toDues);
                 refunded += toDues - duesReduced;
                 if (duesReduced > 0)
                     WalletLedger.AdjustOutstanding(connection, customer.Id, -duesReduced);

@@ -54,7 +54,7 @@
 
                                     <Label Grid.Column="1" Text="{Binding Amount, Converter={StaticResource CurrencyFormatConverter}}"
                                            FontSize="15" FontAttributes="Bold"
-                                           TextColor="{Binding TransactionType, Converter={StaticResource StatusToColorConverter}}" VerticalOptions="Center"/>
+                                           TextColor="{Binding TransactionType, Converter={StaticResource TransactionTypeToColorConverter}}" VerticalOptions="Center"/>
                                 </Grid>
                             </Border>
                         </DataTemplate>

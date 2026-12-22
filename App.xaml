@@ -6,11 +6,17 @@
     <Application.Resources>
         <ResourceDictionary>
             <converters:StatusToColorConverter x:Key="StatusToColorConverter" />
+            <converters:TransactionTypeToColorConverter x:Key="TransactionTypeToColorConverter" />
+            <converters:DeliveryStatusToGlyphConverter x:Key="DeliveryStatusToGlyphConverter" />
+            <converters:StoreOrderStatusConverter x:Key="StoreOrderStatusConverter" />
             <converters:CurrencyFormatConverter x:Key="CurrencyFormatConverter" />
+            <converters:AmountToColorConverter x:Key="AmountToColorConverter" />
             <converters:EnumTextConverter x:Key="EnumTextConverter" />
             <converters:ComplaintStatusToColorConverter x:Key="ComplaintStatusToColorConverter" />
             <converters:InverseBoolConverter x:Key="InverseBoolConverter" />
             <converters:StringHasTextConverter x:Key="StringHasTextConverter" />
+            <converters:FutureDateToBoolConverter x:Key="FutureDateToBoolConverter" />
+            <converters:IsNotHolidayConverter x:Key="IsNotHolidayConverter" />
             <converters:BoolToTextConverter x:Key="BoolToTextConverter" />
             <converters:BoolToColorConverter x:Key="BoolToColorConverter" />
 

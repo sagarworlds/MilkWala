@@ -70,7 +70,7 @@
                     <VerticalStackLayout Spacing="12">
                         <Label Text="{x:Static loc:Strings.AddADeliveryPerson}" FontSize="16" FontAttributes="Bold" TextColor="#0F172A"/>
                         <Entry Text="{Binding NewStaffName}" Placeholder="{x:Static loc:Strings.FullName2}" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
-                        <Entry Text="{Binding NewStaffMobile}" Placeholder="{x:Static loc:Strings.MobileNumber2}" Keyboard="Telephone" MaxLength="10" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
+                        <Entry Text="{Binding NewStaffMobile}" Placeholder="{x:Static loc:Strings.MobileNumber2}" Keyboard="Telephone" MaxLength="20" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
                         <Label Text="{x:Static loc:Strings.TheySignInWithThisNumber}" FontSize="11" TextColor="#94A3B8"/>
                         <Button Text="{x:Static loc:Strings.AddDeliveryPerson}" Command="{Binding AddStaffCommand}" BackgroundColor="#10B981" TextColor="White" FontAttributes="Bold" CornerRadius="8" HeightRequest="44"/>
                     </VerticalStackLayout>
@@ -81,8 +81,8 @@
                     <VerticalStackLayout Spacing="8">
                         <Label Text="{x:Static loc:Strings.DeliveryStaffTitle}" FontSize="16" FontAttributes="Bold" TextColor="#0F172A"/>
                         <Label Text="{x:Static loc:Strings.NoStaffYet}" IsVisible="{Binding HasNoStaff}" FontSize="12" TextColor="#94A3B8"/>
-                        <CollectionView ItemsSource="{Binding StaffList}">
-                            <CollectionView.ItemTemplate>
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding StaffList}">
+                            <BindableLayout.ItemTemplate>
                                 <DataTemplate>
                                     <Grid ColumnDefinitions="*, Auto" Padding="0,6">
                                         <VerticalStackLayout Grid.Column="0" Spacing="2">
@@ -94,8 +94,8 @@
                                                 Clicked="OnToggleStaffClicked" BackgroundColor="#64748B" TextColor="White" FontSize="11" CornerRadius="8" HeightRequest="36" VerticalOptions="Center"/>
                                     </Grid>
                                 </DataTemplate>
-                            </CollectionView.ItemTemplate>
-                        </CollectionView>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
                     </VerticalStackLayout>
                 </Border>
 

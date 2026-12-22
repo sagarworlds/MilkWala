@@ -21,12 +21,16 @@ namespace MilkWala.Services.Data
             double litres,
             DateTime? startIfMissing = null)
         {
-            if (litres <= 0)
+            if (!double.IsFinite(litres) || litres <= 0 || litres > 1_000_000)
                 throw new BusinessRuleException(Strings.ErrDailyQuantityPositive);
             if (connection.Find<Customer>(customerId) == null)
                 throw new RecordNotFoundException(nameof(Customer), customerId);
 
-            var subscription = connection.Table<Subscription>().Where(s => s.CustomerId == customerId).ToList().FirstOrDefault();
+            var subscription = connection.Table<Subscription>()
+                .Where(s => s.CustomerId == customerId)
+                .ToList()
+                .OrderBy(s => s.Id)
+                .FirstOrDefault();
             if (subscription == null)
             {
                 if (startIfMissing == null)

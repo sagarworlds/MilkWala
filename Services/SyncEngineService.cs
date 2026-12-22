@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using MilkWala.Models;
 using Microsoft.Maui.Networking;
@@ -10,12 +10,37 @@ namespace MilkWala.Services
     public class SyncEngineService
     {
         private readonly LocalDbService _dbService;
-        private bool _isOnline = true;
-        private bool _isSyncing = false;
-        private int _pendingSyncCount = 0;
-        private DateTime _lastSyncTime = DateTime.Now;
+        private readonly SemaphoreSlim _syncGate = new(1, 1);
+        private readonly object _listenersLock = new();
+        private readonly List<WeakReference<EventHandler>> _listeners = new();
+        private volatile bool _isOnline = true;
+        private volatile bool _isSyncing;
+        private int _pendingSyncCount;
+        private DateTime? _lastSyncTime;
 
-        public event EventHandler? SyncStatusChanged;
+        /// <summary>
+        /// Weak-referenced event so transient ViewModels rebuilt on navigation or language switches are never
+        /// kept alive by this singleton service.
+        /// </summary>
+        public event EventHandler? SyncStatusChanged
+        {
+            add
+            {
+                if (value == null) return;
+                lock (_listenersLock)
+                {
+                    _listeners.Add(new WeakReference<EventHandler>(value));
+                }
+            }
+            remove
+            {
+                if (value == null) return;
+                lock (_listenersLock)
+                {
+                    _listeners.RemoveAll(wr => !wr.TryGetTarget(out var target) || target == value);
+                }
+            }
+        }
 
         public bool IsOnline
         {
@@ -28,7 +53,7 @@ namespace MilkWala.Services
                     OnSyncStatusChanged();
                     if (_isOnline)
                     {
-                        _ = TriggerSyncAsync();
+                        _ = TriggerSyncSafeAsync();
                     }
                 }
             }
@@ -49,24 +74,30 @@ namespace MilkWala.Services
 
         public int PendingSyncCount
         {
-            get => _pendingSyncCount;
+            get => Volatile.Read(ref _pendingSyncCount);
             private set
             {
-                if (_pendingSyncCount != value)
+                if (Interlocked.Exchange(ref _pendingSyncCount, value) != value)
                 {
-                    _pendingSyncCount = value;
                     OnSyncStatusChanged();
                 }
             }
         }
 
-        public DateTime LastSyncTime => _lastSyncTime;
+        public DateTime? LastSyncTime => _lastSyncTime;
 
         public SyncEngineService(LocalDbService dbService)
         {
             _dbService = dbService;
+            _dbService.SyncQueueChanged += OnSyncQueueChanged;
             Connectivity.Current.ConnectivityChanged += OnConnectivityChanged;
             _isOnline = Connectivity.Current.NetworkAccess == NetworkAccess.Internet;
+            _ = RefreshPendingCountSafeAsync();
+        }
+
+        private void OnSyncQueueChanged(object? sender, EventArgs e)
+        {
+            _ = RefreshPendingCountSafeAsync();
         }
 
         private void OnConnectivityChanged(object? sender, ConnectivityChangedEventArgs e)
@@ -74,73 +105,130 @@ namespace MilkWala.Services
             IsOnline = e.NetworkAccess == NetworkAccess.Internet;
         }
 
+        private async Task RefreshPendingCountSafeAsync()
+        {
+            try
+            {
+                await RefreshPendingCountAsync();
+            }
+            catch (Exception)
+            {
+                // Best-effort refresh for fire-and-forget callers (e.g., startup before first DB open).
+            }
+        }
+
+        private async Task TriggerSyncSafeAsync()
+        {
+            try
+            {
+                await TriggerSyncAsync();
+            }
+            catch (Exception)
+            {
+                // Handled/logged inside TriggerSyncAsync; prevent unobserved task exceptions on reconnect.
+            }
+        }
+
         public async Task RefreshPendingCountAsync()
         {
-            await _dbService.InitAsync();
-            var queue = await _dbService.Database.Table<SyncQueueItem>()
-                .Where(q => q.Status == SyncStatus.Pending)
-                .ToListAsync();
+            var queue = await _dbService.GetPendingSyncItemsAsync();
             PendingSyncCount = queue.Count;
         }
 
         public async Task TriggerSyncAsync()
         {
-            if (IsSyncing) return;
+            if (!IsOnline)
+            {
+                await RefreshPendingCountSafeAsync();
+                return;
+            }
 
+            if (!await _syncGate.WaitAsync(0))
+                return;
+
+            int uploadedCount = 0;
             try
             {
                 IsSyncing = true;
-                await _dbService.InitAsync();
 
-                var pendingItems = await _dbService.Database.Table<SyncQueueItem>()
-                    .Where(q => q.Status == SyncStatus.Pending)
-                    .ToListAsync();
+                var pendingItems = await _dbService.GetPendingSyncItemsAsync();
 
-                int uploadedCount = 0;
                 foreach (var item in pendingItems)
                 {
+                    if (!IsOnline)
+                        break;
+
                     // Process each item (Simulate server sync with latency)
                     await Task.Delay(150); // Simulate API latency
+
+                    if (!IsOnline)
+                        break;
+
                     item.Status = SyncStatus.Synced;
                     await _dbService.UpdateAsync(item);
                     uploadedCount++;
                 }
 
-                _lastSyncTime = DateTime.Now;
-                await RefreshPendingCountAsync();
+                bool completed = IsOnline;
+                if (completed)
+                    _lastSyncTime = DateTime.UtcNow;
 
-                // Log sync results
                 var log = new SyncLog
                 {
                     SyncTime = DateTime.UtcNow,
                     ItemsUploaded = uploadedCount,
-                    ItemsDownloaded = 3, // Mock server pull
-                    Success = true,
-                    LogMessage = $"Successfully synced {uploadedCount} offline changes to cloud."
+                    ItemsDownloaded = completed ? 3 : 0, // Mock server pull
+                    Success = completed,
+                    LogMessage = completed
+                        ? $"Successfully synced {uploadedCount} offline changes to cloud."
+                        : $"Sync paused after {uploadedCount} item(s) because connectivity was lost."
                 };
                 await _dbService.InsertAsync(log);
             }
             catch (Exception ex)
             {
-                var log = new SyncLog
+                try
                 {
-                    SyncTime = DateTime.UtcNow,
-                    ItemsUploaded = 0,
-                    ItemsDownloaded = 0,
-                    Success = false,
-                    LogMessage = $"Sync failed: {ex.Message}"
-                };
-                await _dbService.InsertAsync(log);
+                    var log = new SyncLog
+                    {
+                        SyncTime = DateTime.UtcNow,
+                        ItemsUploaded = uploadedCount,
+                        ItemsDownloaded = 0,
+                        Success = false,
+                        LogMessage = $"Sync failed: {ex.Message}"
+                    };
+                    await _dbService.InsertAsync(log);
+                }
+                catch (Exception)
+                {
+                    // Avoid crashing inside catch when the database itself is unavailable.
+                }
             }
             finally
             {
+                await RefreshPendingCountSafeAsync();
                 IsSyncing = false;
+                _syncGate.Release();
             }
         }
 
         private void OnSyncStatusChanged()
         {
-            SyncStatusChanged?.Invoke(this, EventArgs.Empty);
+            List<EventHandler> targets;
+            lock (_listenersLock)
+            {
+                targets = new List<EventHandler>(_listeners.Count);
+                for (int i = _listeners.Count - 1; i >= 0; i--)
+                {
+                    if (_listeners[i].TryGetTarget(out var target))
+                        targets.Add(target);
+                    else
+                        _listeners.RemoveAt(i);
+                }
+            }
+
+            foreach (var target in targets)
+                target(this, EventArgs.Empty);
         }
     }
 }

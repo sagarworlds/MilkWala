@@ -32,10 +32,16 @@ namespace MilkWala.Services.Scheduling
             var customersById = customers.GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First());
             var priceByMilk = products.GroupBy(p => p.MilkType).ToDictionary(g => g.Key, g => g.First().PricePerLitre);
             var existing = existingForDay.Where(d => d.DeliveryDate.Date == day).ToList();
-            // Regular deliveries are one per customer and milk type; extras are tracked by the order they fulfil,
-            // so an extra of the same milk type does not collide with the subscription delivery.
-            var taken = existing
-                .Where(d => d.SpecialOrderId == 0)
+            // Regular deliveries are tracked by subscription id when present (so switching milk type mid-day
+            // does not create a second regular delivery) and fall back to (CustomerId, MilkType) for legacy rows.
+            // Extras are tracked by the order they fulfil, so an extra does not collide with the subscription delivery.
+            var regularExisting = existing.Where(d => d.SpecialOrderId == 0).ToList();
+            var takenBySubscription = regularExisting
+                .Where(d => d.SubscriptionId > 0)
+                .Select(d => (d.CustomerId, d.SubscriptionId))
+                .ToHashSet();
+            var takenByMilk = regularExisting
+                .Where(d => d.SubscriptionId == 0)
                 .Select(d => (d.CustomerId, d.MilkType))
                 .ToHashSet();
             var fulfilledExtras = existing.Where(d => d.SpecialOrderId > 0).Select(d => d.SpecialOrderId).ToHashSet();
@@ -49,20 +55,34 @@ namespace MilkWala.Services.Scheduling
                     continue;
                 if (!SubscriptionRules.IsDueOn(subscription, day))
                     continue;
-                if (!taken.Add((subscription.CustomerId, subscription.MilkType)))
-                    continue;
 
                 bool onHold = SubscriptionRules.IsPausedOn(subscription, day);
-                if (!onHold && subscription.QuantityLitres <= 0)
+                if (!onHold && (!double.IsFinite(subscription.QuantityLitres) || subscription.QuantityLitres <= 0 || subscription.QuantityLitres > 1_000_000))
                     continue;
+
+                var subKey = (subscription.CustomerId, subscription.Id);
+                var milkKey = (subscription.CustomerId, subscription.MilkType);
+                if (subscription.Id > 0)
+                {
+                    if (takenBySubscription.Contains(subKey) || takenByMilk.Contains(milkKey))
+                        continue;
+                }
+                else if (takenByMilk.Contains(milkKey))
+                {
+                    continue;
+                }
 
                 priceByMilk.TryGetValue(subscription.MilkType, out var price);
                 if (!onHold && !priceByMilk.ContainsKey(subscription.MilkType))
                 {
                     warnings.Add($"No price is set for {subscription.MilkType} milk, so {customer.Name}'s delivery was not created.");
-                    taken.Remove((subscription.CustomerId, subscription.MilkType));
                     continue;
                 }
+
+                if (subscription.Id > 0)
+                    takenBySubscription.Add(subKey);
+                else
+                    takenByMilk.Add(milkKey);
 
                 created.Add(new Delivery
                 {
@@ -73,13 +93,15 @@ namespace MilkWala.Services.Scheduling
                     MilkType = subscription.MilkType,
                     QuantityLitres = onHold ? 0 : subscription.QuantityLitres,
                     RatePerLitre = price,
-                    Status = onHold ? DeliveryStatus.Holiday : DeliveryStatus.Pending
+                    Status = onHold ? DeliveryStatus.Holiday : DeliveryStatus.Pending,
+                    SubscriptionId = subscription.Id
                 });
             }
 
             foreach (var order in specialOrders ?? Array.Empty<SpecialOrder>())
             {
-                if (!order.IsApproved || order.TargetDate.Date != day || order.ExtraQuantityLitres <= 0)
+                if (!order.IsApproved || order.TargetDate.Date != day
+                    || !double.IsFinite(order.ExtraQuantityLitres) || order.ExtraQuantityLitres <= 0 || order.ExtraQuantityLitres > 1_000_000)
                     continue;
                 if (!customersById.TryGetValue(order.CustomerId, out var customer) || !customer.IsActive)
                     continue;

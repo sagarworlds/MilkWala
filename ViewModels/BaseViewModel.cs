@@ -1,9 +1,11 @@
 using System;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using Microsoft.Maui.ApplicationModel;
 using MilkWala.Helpers;
 using MilkWala.Localization;
 using MilkWala.Services;
@@ -16,6 +18,7 @@ namespace MilkWala.ViewModels
         protected readonly SyncEngineService SyncEngine;
         protected readonly LocalizationService Localization;
         protected readonly ILogger Logger;
+        private int _busyCount;
 
         [ObservableProperty]
         private bool _isBusy;
@@ -60,7 +63,10 @@ namespace MilkWala.ViewModels
 
         private void OnSyncStatusChanged(object? sender, EventArgs e)
         {
-            UpdateSyncState();
+            if (MainThread.IsMainThread)
+                UpdateSyncState();
+            else
+                MainThread.BeginInvokeOnMainThread(UpdateSyncState);
         }
 
         protected void UpdateSyncState()
@@ -90,7 +96,8 @@ namespace MilkWala.ViewModels
         {
             // Only the outermost command clears the old messages; a command that calls another (e.g. mark delivered
             // then reload the list) must not wipe the message it has just set.
-            bool ownsBusyState = !IsBusy;
+            int active = Interlocked.Increment(ref _busyCount);
+            bool ownsBusyState = active == 1;
             if (ownsBusyState)
             {
                 ErrorMessage = string.Empty;
@@ -110,7 +117,7 @@ namespace MilkWala.ViewModels
             }
             finally
             {
-                if (ownsBusyState)
+                if (Interlocked.Decrement(ref _busyCount) == 0)
                     IsBusy = false;
             }
         }
@@ -132,7 +139,7 @@ namespace MilkWala.ViewModels
         [RelayCommand]
         public async Task ForceSyncNowAsync()
         {
-            await SyncEngine.TriggerSyncAsync();
+            await RunSafeAsync(SyncEngine.TriggerSyncAsync);
         }
     }
 }

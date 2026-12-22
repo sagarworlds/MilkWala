@@ -22,7 +22,12 @@ namespace MilkWala.Services.Reporting
                 .OrderBy(d => d.DeliveryDate)
                 .ToList();
             var billed = inMonth.Where(d => DeliveryStats.IsFulfilled(d.Status)).ToList();
-            int notDelivered = inMonth.Count(d => d.Status is DeliveryStatus.Skipped or DeliveryStatus.Holiday or DeliveryStatus.Missed);
+            int billedDays = billed.Select(d => d.DeliveryDate.Date).Distinct().Count();
+            int notDeliveredDays = inMonth
+                .Where(d => d.Status is DeliveryStatus.Skipped or DeliveryStatus.Holiday or DeliveryStatus.Missed)
+                .Select(d => d.DeliveryDate.Date)
+                .Distinct()
+                .Count();
 
             static string Fmt(string format, params object[] args) => string.Format(CultureInfo.InvariantCulture, format, args);
 
@@ -41,9 +46,9 @@ namespace MilkWala.Services.Reporting
                 lines.Add(Strings.StmtNoDeliveries);
 
             lines.Add("--------------------------------");
-            lines.Add(Fmt(Strings.FmtStmtDaysDelivered, billed.Count));
-            if (notDelivered > 0)
-                lines.Add(Fmt(Strings.FmtStmtDaysSkipped, notDelivered));
+            lines.Add(Fmt(Strings.FmtStmtDaysDelivered, billedDays));
+            if (notDeliveredDays > 0)
+                lines.Add(Fmt(Strings.FmtStmtDaysSkipped, notDeliveredDays));
             lines.Add(Fmt(Strings.FmtStmtTotalLitres, DeliveryStats.Litres(inMonth)));
             lines.Add(Fmt(Strings.FmtStmtTotalBill, DeliveryStats.Revenue(inMonth)));
             lines.Add(Fmt(Strings.FmtStmtWallet, customer.WalletBalance));

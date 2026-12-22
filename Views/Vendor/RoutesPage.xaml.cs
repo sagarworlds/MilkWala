@@ -27,7 +27,7 @@ namespace MilkWala.Views.Vendor
                 _vm.EditRouteCommand.Execute(route);
         }
 
-        // Switching someone off stops them signing in, so confirm before doing it (bringing them back needs no prompt).
+        // Switching someone off takes their deliveries away from them, so confirm first (bringing them back needs no prompt).
         private async void OnToggleStaffClicked(object? sender, EventArgs e)
         {
             if ((sender as BindableObject)?.BindingContext is not StaffRow person)

@@ -35,8 +35,9 @@ namespace MilkWala.Services.Data
         }
 
         /// <summary>
-        /// Deactivates a delivery person (they can no longer sign in) or brings them back. A person who still runs
-        /// routes cannot be deactivated: their deliveries would belong to nobody who can deliver them.
+        /// Deactivates a delivery person or brings them back. An inactive account is shown no deliveries and cannot
+        /// mark any; the demo login itself still accepts the number. A person who still runs routes cannot be
+        /// deactivated: their deliveries would belong to nobody who can deliver them.
         /// </summary>
         /// <exception cref="RecordNotFoundException">The account does not exist.</exception>
         /// <exception cref="BusinessRuleException">The account is not delivery staff, or still runs routes.</exception>

@@ -111,16 +111,19 @@ namespace MilkWala.ViewModels
                 int? assignRouteId = AssignRoute?.Id, moveCustomerId = MoveCustomer?.Id, moveTargetId = MoveTarget?.Id;
                 int? assignStaffId = AssignStaff?.Id, newRouteStaffId = NewRouteStaff?.Id;
 
+                var noRoute = NoRoute;
+                var noStaff = NoStaff;
+
                 Replace(Routes, summaries);
                 Replace(RouteChoices, summaries);
-                Replace(MoveTargets, summaries.Prepend(NoRoute));
-                Replace(StaffChoices, staff.Prepend(NoStaff));
+                Replace(MoveTargets, summaries.Prepend(noRoute));
+                Replace(StaffChoices, staff.Prepend(noStaff));
                 Replace(Customers, customers.OrderBy(c => c.Name));
                 Replace(StaffList, StaffSummaries.Build(users, routes));
                 HasNoStaff = StaffList.Count == 0;
 
-                NewRouteStaff = StaffChoices.FirstOrDefault(u => u.Id == newRouteStaffId) ?? NoStaff;
-                AssignStaff = StaffChoices.FirstOrDefault(u => u.Id == assignStaffId) ?? NoStaff;
+                NewRouteStaff = StaffChoices.FirstOrDefault(u => u.Id == newRouteStaffId) ?? noStaff;
+                AssignStaff = StaffChoices.FirstOrDefault(u => u.Id == assignStaffId) ?? noStaff;
                 AssignRoute = RouteChoices.FirstOrDefault(r => r.Id == assignRouteId) ?? RouteChoices.FirstOrDefault();
                 MoveCustomer = Customers.FirstOrDefault(c => c.Id == moveCustomerId) ?? Customers.FirstOrDefault();
                 MoveTarget = MoveTargets.FirstOrDefault(r => r.Id == moveTargetId) ?? MoveTargets.FirstOrDefault();
@@ -179,7 +182,7 @@ namespace MilkWala.ViewModels
             NewRouteArea = string.Empty;
         }
 
-        /// <summary>Switches a delivery person off (they can no longer sign in) or back on.</summary>
+        /// <summary>Switches a delivery person off (they no longer see or mark deliveries) or back on.</summary>
         [RelayCommand]
         public Task ToggleStaffActiveAsync(StaffRow person)
         {
@@ -197,6 +200,7 @@ namespace MilkWala.ViewModels
         {
             if (AssignRoute == null)
             {
+                StatusMessage = string.Empty;
                 ErrorMessage = Strings.ErrPickRoute;
                 return Task.CompletedTask;
             }
@@ -230,6 +234,7 @@ namespace MilkWala.ViewModels
         {
             if (MoveCustomer == null || MoveTarget == null)
             {
+                StatusMessage = string.Empty;
                 ErrorMessage = Strings.ErrPickCustomerRoute;
                 return Task.CompletedTask;
             }

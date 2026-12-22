@@ -25,6 +25,14 @@ internal sealed class TestDb : IDisposable
         Connection.CreateTable<DeliveryRoute>();
         Connection.CreateTable<User>();
         Connection.CreateTable<SpecialOrder>();
+        Connection.CreateTable<DairyProduct>();
+    }
+
+    public DairyProduct AddDairyProduct(string name = "Malai Paneer", decimal price = 95m, bool available = true)
+    {
+        var product = new DairyProduct { Name = name, Price = price, IsAvailable = available };
+        Connection.Insert(product);
+        return product;
     }
 
     public Delivery AddDelivery(Customer customer, double litres, decimal rate, DeliveryStatus status = DeliveryStatus.Pending, DateTime? date = null)

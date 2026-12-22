@@ -106,9 +106,11 @@ namespace MilkWala.Models
         public MilkType MilkType { get; set; }
         public double QuantityLitres { get; set; }
         public decimal RatePerLitre { get; set; }
-        public decimal TotalPrice => (decimal)QuantityLitres * RatePerLitre;
+        public decimal TotalPrice => Math.Round((decimal)QuantityLitres * RatePerLitre, 2, MidpointRounding.AwayFromZero);
         public DeliveryStatus Status { get; set; } = DeliveryStatus.Pending;
         public string Notes { get; set; } = string.Empty;
+        /// <summary>The subscription this delivery fulfils; 0 for extra orders or legacy rows.</summary>
+        public int SubscriptionId { get; set; }
         /// <summary>The extra-milk order this delivery fulfils; 0 for the regular subscription delivery.</summary>
         public int SpecialOrderId { get; set; }
         public double? Latitude { get; set; }
@@ -252,7 +254,7 @@ namespace MilkWala.Models
         public double FatPercent { get; set; }
         public double SnfPercent { get; set; } = 8.5;
         public decimal RatePerLitre { get; set; }
-        public decimal TotalAmount => (decimal)Litres * RatePerLitre;
+        public decimal TotalAmount => Math.Round((decimal)Litres * RatePerLitre, 2, MidpointRounding.AwayFromZero);
         /// <summary>How much of <see cref="TotalAmount"/> has been paid to the farmer so far (payouts settle oldest purchases first).</summary>
         public decimal AmountPaid { get; set; }
         public bool IsPaid { get; set; } = false;

@@ -31,7 +31,7 @@ namespace MilkWala.Services.Data
             var normalizedMobile = MobileNumber.Normalize(mobile);
             if (normalizedMobile.Length == 0)
                 throw new BusinessRuleException(Strings.ErrEnterValidMobile);
-            if (defaultFatPercent <= 0 || defaultFatPercent > 15)
+            if (!double.IsFinite(defaultFatPercent) || defaultFatPercent <= 0 || defaultFatPercent > 15)
                 throw new BusinessRuleException(Strings.ErrFatRange);
             if (defaultRatePerLitre <= 0)
                 throw new BusinessRuleException(Strings.ErrRatePositive);
@@ -76,14 +76,25 @@ namespace MilkWala.Services.Data
             var unpaid = connection.Table<MilkProcurement>()
                 .Where(p => p.SupplierId == supplierId && p.IsPaid == false)
                 .ToList()
-                .OrderBy(p => p.Date);
+                .OrderBy(p => p.Date)
+                .ThenBy(p => p.Id);
 
             foreach (var purchase in unpaid)
             {
                 if (remaining <= 0)
                     break;
 
-                decimal applied = Math.Min(purchase.TotalAmount - purchase.AmountPaid, remaining);
+                decimal owed = purchase.TotalAmount - purchase.AmountPaid;
+                if (owed <= 0)
+                {
+                    purchase.IsPaid = true;
+                    settled++;
+                    connection.Update(purchase);
+                    SyncQueueWriter.Enqueue(connection, purchase, SyncOperation.Update);
+                    continue;
+                }
+
+                decimal applied = Math.Min(owed, remaining);
                 purchase.AmountPaid += applied;
                 purchase.IsPaid = purchase.AmountPaid >= purchase.TotalAmount;
                 remaining -= applied;

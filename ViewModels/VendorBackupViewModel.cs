@@ -46,7 +46,17 @@ namespace MilkWala.ViewModels
         {
             await RunSafeAsync(async () =>
             {
-                var backup = await _backups.CreateBackupAsync();
+                BackupFile backup;
+                try
+                {
+                    backup = await _backups.CreateBackupAsync();
+                }
+                catch (BusinessRuleException ex)
+                {
+                    ErrorMessage = ex.Message;
+                    return;
+                }
+
                 Refresh();
                 StatusMessage = string.Format(Strings.FmtBackupSaved, backup.SizeText);
             });
@@ -79,6 +89,7 @@ namespace MilkWala.ViewModels
                     return;
                 }
 
+                await SyncEngine.RefreshPendingCountAsync();
                 Refresh();
                 StatusMessage = Strings.BackupRestored;
             });

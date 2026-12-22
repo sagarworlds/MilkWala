@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -26,7 +27,10 @@ namespace MilkWala.ViewModels
         private Delivery? _todaysDelivery;
 
         [ObservableProperty]
-        private string _todaysDeliveryStatusText = "Pending Delivery";
+        private ObservableCollection<Delivery> _todaysDeliveries = new();
+
+        [ObservableProperty]
+        private string _todaysDeliveryStatusText = Strings.PendingDelivery;
 
         [ObservableProperty]
         private decimal _walletBalance;
@@ -66,28 +70,46 @@ namespace MilkWala.ViewModels
                 await _deliveryScheduler.EnsureDeliveriesAsync(DateTime.Today);
                 CurrentCustomer = await RequireCustomerAsync();
 
-                if (CurrentCustomer != null)
+                if (CurrentCustomer == null)
                 {
-                    WalletBalance = CurrentCustomer.WalletBalance;
-                    PendingDues = CurrentCustomer.OutstandingBalance;
-
-                    var monthDeliveries = await DbService.GetCustomerDeliveriesAsync(CurrentCustomer.Id, DateTime.Today);
-                    TodaysDelivery = monthDeliveries.FirstOrDefault(d => d.DeliveryDate.Date == DateTime.Today);
-
-                    // Always reassign so a previous customer's / day's status never lingers when there is no delivery today.
-                    TodaysDeliveryStatusText = TodaysDelivery != null
-                        ? $"{TodaysDelivery.QuantityLitres}L {TodaysDelivery.MilkType} - {TodaysDelivery.Status}"
-                        : "No delivery scheduled today";
-
-                    MonthlyLitresDelivered = DeliveryStats.Litres(monthDeliveries);
-                    MonthlyTotalAmount = DeliveryStats.Revenue(monthDeliveries);
-
-                    // The month list is sorted oldest-first, so take the newest explicitly.
+                    WalletBalance = 0;
+                    PendingDues = 0;
+                    TodaysDelivery = null;
+                    TodaysDeliveries.Clear();
+                    TodaysDeliveryStatusText = Strings.NoDeliveryScheduledToday;
+                    MonthlyLitresDelivered = 0;
+                    MonthlyTotalAmount = 0;
                     RecentDeliveries.Clear();
-                    foreach (var del in DeliveryStats.MostRecent(monthDeliveries, 7))
-                    {
-                        RecentDeliveries.Add(del);
-                    }
+                    return;
+                }
+
+                WalletBalance = CurrentCustomer.WalletBalance;
+                PendingDues = CurrentCustomer.OutstandingBalance;
+
+                var monthDeliveries = await DbService.GetCustomerDeliveriesAsync(CurrentCustomer.Id, DateTime.Today);
+                var todayList = monthDeliveries.Where(d => d.DeliveryDate.Date == DateTime.Today)
+                    .OrderBy(d => d.SpecialOrderId == 0 ? 0 : 1)
+                    .ThenBy(d => d.Id)
+                    .ToList();
+                TodaysDeliveries.Clear();
+                foreach (var d in todayList)
+                    TodaysDeliveries.Add(d);
+
+                TodaysDelivery = todayList.FirstOrDefault();
+
+                // Always reassign so a previous customer's / day's status never lingers when there is no delivery today.
+                TodaysDeliveryStatusText = TodaysDelivery != null
+                    ? string.Format(Strings.FmtTodayDeliverySummary, TodaysDelivery.QuantityLitres, EnumText.For(TodaysDelivery.MilkType), EnumText.For(TodaysDelivery.Status))
+                    : Strings.NoDeliveryScheduledToday;
+
+                MonthlyLitresDelivered = DeliveryStats.Litres(monthDeliveries);
+                MonthlyTotalAmount = DeliveryStats.Revenue(monthDeliveries);
+
+                // The month list is sorted oldest-first, so take the newest explicitly.
+                RecentDeliveries.Clear();
+                foreach (var del in DeliveryStats.MostRecent(monthDeliveries, 7))
+                {
+                    RecentDeliveries.Add(del);
                 }
             });
         }
@@ -95,6 +117,8 @@ namespace MilkWala.ViewModels
 
     public partial class CustomerSubscriptionViewModel : CustomerViewModelBase
     {
+        private bool _extraMilkTypeInitialized;
+
         [ObservableProperty]
         private Subscription? _currentSubscription;
 
@@ -157,7 +181,13 @@ namespace MilkWala.ViewModels
             {
                 await DbService.InitAsync();
                 var customer = await RequireCustomerAsync();
-                if (customer == null) return;
+                if (customer == null)
+                {
+                    CurrentSubscription = null;
+                    IsPaused = false;
+                    UpcomingExtras.Clear();
+                    return;
+                }
 
                 var extras = await DbService.GetAllAsync<SpecialOrder>();
                 UpcomingExtras.Clear();
@@ -169,16 +199,26 @@ namespace MilkWala.ViewModels
                 }
 
                 var subs = await DbService.GetAllAsync<Subscription>();
-                CurrentSubscription = subs.FirstOrDefault(s => s.CustomerId == customer.Id);
+                CurrentSubscription = subs.Where(s => s.CustomerId == customer.Id).OrderBy(s => s.Id).FirstOrDefault();
                 if (CurrentSubscription == null)
-                    StatusMessage = Strings.ErrNoSubscriptionYet;
-
-                if (CurrentSubscription != null)
                 {
-                    SelectedMilkType = CurrentSubscription.MilkType;
-                    QuantityLitres = CurrentSubscription.QuantityLitres;
-                    IsPaused = CurrentSubscription.IsPaused;
+                    IsPaused = false;
+                    ErrorMessage = Strings.ErrNoSubscriptionYet;
+                    return;
+                }
+
+                SelectedMilkType = CurrentSubscription.MilkType;
+                QuantityLitres = CurrentSubscription.QuantityLitres;
+                IsPaused = SubscriptionRules.IsPausedOn(CurrentSubscription, DateTime.Today);
+                if (CurrentSubscription.PauseStartDate.HasValue)
+                    VacationStartDate = CurrentSubscription.PauseStartDate.Value.Date;
+                if (CurrentSubscription.PauseEndDate.HasValue)
+                    VacationEndDate = CurrentSubscription.PauseEndDate.Value.Date;
+
+                if (!_extraMilkTypeInitialized)
+                {
                     ExtraMilkType = CurrentSubscription.MilkType;
+                    _extraMilkTypeInitialized = true;
                 }
             });
         }
@@ -272,6 +312,12 @@ namespace MilkWala.ViewModels
             });
         }
 
+        partial void OnVacationStartDateChanged(DateTime value)
+        {
+            if (VacationEndDate.Date < value.Date)
+                VacationEndDate = value.Date;
+        }
+
         [RelayCommand]
         public async Task ApplyVacationHoldAsync()
         {
@@ -283,15 +329,37 @@ namespace MilkWala.ViewModels
                     return;
                 }
 
-                CurrentSubscription.IsPaused = true;
-                CurrentSubscription.PauseStartDate = VacationStartDate;
-                CurrentSubscription.PauseEndDate = VacationEndDate;
-                CurrentSubscription.UpdatedAt = DateTime.UtcNow;
+                var customer = await RequireCustomerAsync();
+                if (customer == null) return;
 
-                await DbService.UpdateWithSyncAsync(CurrentSubscription);
+                var start = VacationStartDate.Date;
+                var end = VacationEndDate.Date;
+                if (end < start)
+                {
+                    ErrorMessage = Strings.ErrVacationDateOrder;
+                    return;
+                }
+                if (end < DateTime.Today)
+                {
+                    ErrorMessage = Strings.ErrVacationPast;
+                    return;
+                }
 
-                IsPaused = true;
-                StatusMessage = string.Format(Strings.FmtVacationApplied, VacationStartDate, VacationEndDate);
+                var subscriptionId = CurrentSubscription.Id;
+                await DbService.RunInTransactionAsync(connection =>
+                {
+                    var stored = connection.Find<Subscription>(subscriptionId)
+                        ?? throw new RecordNotFoundException(nameof(Subscription), subscriptionId);
+                    stored.IsPaused = true;
+                    stored.PauseStartDate = start;
+                    stored.PauseEndDate = end;
+                    stored.UpdatedAt = DateTime.UtcNow;
+                    connection.Update(stored);
+                    SyncQueueWriter.Enqueue(connection, stored, SyncOperation.Update);
+                });
+
+                await LoadSubscriptionAsync();
+                StatusMessage = string.Format(Strings.FmtVacationApplied, start, end);
             });
         }
 
@@ -306,14 +374,23 @@ namespace MilkWala.ViewModels
                     return;
                 }
 
-                CurrentSubscription.IsPaused = false;
-                CurrentSubscription.PauseStartDate = null;
-                CurrentSubscription.PauseEndDate = null;
-                CurrentSubscription.UpdatedAt = DateTime.UtcNow;
+                var customer = await RequireCustomerAsync();
+                if (customer == null) return;
 
-                await DbService.UpdateWithSyncAsync(CurrentSubscription);
+                var subscriptionId = CurrentSubscription.Id;
+                await DbService.RunInTransactionAsync(connection =>
+                {
+                    var stored = connection.Find<Subscription>(subscriptionId)
+                        ?? throw new RecordNotFoundException(nameof(Subscription), subscriptionId);
+                    stored.IsPaused = false;
+                    stored.PauseStartDate = null;
+                    stored.PauseEndDate = null;
+                    stored.UpdatedAt = DateTime.UtcNow;
+                    connection.Update(stored);
+                    SyncQueueWriter.Enqueue(connection, stored, SyncOperation.Update);
+                });
 
-                IsPaused = false;
+                await LoadSubscriptionAsync();
                 StatusMessage = Strings.SubscriptionResumed;
             });
         }
@@ -350,44 +427,46 @@ namespace MilkWala.ViewModels
         [RelayCommand]
         public async Task LoadCalendarAsync()
         {
-            await RunSafeAsync(async () =>
+            await RunSafeAsync(() => LoadCalendarForMonthAsync(SelectedMonth));
+        }
+
+        private async Task LoadCalendarForMonthAsync(DateTime month)
+        {
+            await DbService.InitAsync();
+
+            var customer = await RequireCustomerAsync();
+            if (customer == null)
             {
-                await DbService.InitAsync();
-
-                var customer = await RequireCustomerAsync();
-                if (customer == null) return;
-
-                var list = await DbService.GetCustomerDeliveriesAsync(customer.Id, SelectedMonth);
                 CalendarDeliveries.Clear();
-                foreach (var d in list)
-                {
-                    CalendarDeliveries.Add(d);
-                }
+                TotalDeliveredDays = 0;
+                TotalSkippedDays = 0;
+                TotalLitres = 0;
+                return;
+            }
 
-                TotalDeliveredDays = list.Count(d => DeliveryStats.IsFulfilled(d.Status));
-                TotalSkippedDays = list.Count(d => d.Status == DeliveryStatus.Skipped || d.Status == DeliveryStatus.Holiday);
-                TotalLitres = DeliveryStats.Litres(list);
-            });
+            var list = await DbService.GetCustomerDeliveriesAsync(customer.Id, month);
+            SelectedMonth = month;
+            CalendarDeliveries.Clear();
+            foreach (var d in list)
+            {
+                CalendarDeliveries.Add(d);
+            }
+
+            TotalDeliveredDays = list.Where(d => DeliveryStats.IsFulfilled(d.Status)).Select(d => d.DeliveryDate.Date).Distinct().Count();
+            TotalSkippedDays = list.Where(d => d.Status == DeliveryStatus.Skipped || d.Status == DeliveryStatus.Holiday).Select(d => d.DeliveryDate.Date).Distinct().Count();
+            TotalLitres = DeliveryStats.Litres(list);
         }
 
         [RelayCommand]
         public async Task PreviousMonthAsync()
         {
-            await RunSafeAsync(async () =>
-            {
-                SelectedMonth = SelectedMonth.AddMonths(-1);
-                await LoadCalendarAsync();
-            });
+            await RunSafeAsync(() => LoadCalendarForMonthAsync(SelectedMonth.AddMonths(-1)));
         }
 
         [RelayCommand]
         public async Task NextMonthAsync()
         {
-            await RunSafeAsync(async () =>
-            {
-                SelectedMonth = SelectedMonth.AddMonths(1);
-                await LoadCalendarAsync();
-            });
+            await RunSafeAsync(() => LoadCalendarForMonthAsync(SelectedMonth.AddMonths(1)));
         }
     }
 
@@ -421,13 +500,21 @@ namespace MilkWala.ViewModels
             {
                 await DbService.InitAsync();
                 var customer = await RequireCustomerAsync();
-                if (customer == null) return;
+                if (customer == null)
+                {
+                    Balance = 0;
+                    Transactions.Clear();
+                    return;
+                }
 
                 Balance = customer.WalletBalance;
 
                 var txs = await DbService.GetAllAsync<WalletTransaction>();
                 Transactions.Clear();
-                foreach (var tx in txs.Where(t => t.CustomerId == customer.Id).OrderByDescending(t => t.Date))
+                foreach (var tx in txs
+                    .Where(t => t.CustomerId == customer.Id)
+                    .OrderByDescending(t => t.Date)
+                    .ThenByDescending(t => t.Id))
                 {
                     Transactions.Add(tx);
                 }
@@ -435,18 +522,35 @@ namespace MilkWala.ViewModels
         }
 
         [RelayCommand]
-        public async Task AddMoneyAsync()
+        public async Task AddMoneyAsync(string? presetAmount = null)
         {
             await RunSafeAsync(async () =>
             {
-                if (RechargeAmount <= 0) return;
+                decimal amount;
+                if (!string.IsNullOrWhiteSpace(presetAmount))
+                {
+                    if (!decimal.TryParse(presetAmount, NumberStyles.Number, CultureInfo.InvariantCulture, out amount) || amount <= 0)
+                    {
+                        ErrorMessage = Strings.ErrPaymentPositive;
+                        return;
+                    }
+                    RechargeAmount = amount;
+                }
+                else
+                {
+                    amount = RechargeAmount;
+                    if (amount <= 0)
+                    {
+                        ErrorMessage = Strings.ErrPaymentPositive;
+                        return;
+                    }
+                }
 
                 await DbService.InitAsync();
 
                 var customer = await RequireCustomerAsync();
                 if (customer == null) return;
 
-                var amount = RechargeAmount;
                 var reference = $"TXN{Random.Shared.Next(1000, 9999)}";
 
                 // Credits the wallet, records the collection for the vendor and pays off any dues, all together.
@@ -527,7 +631,7 @@ namespace MilkWala.ViewModels
             {
                 if (string.IsNullOrWhiteSpace(Subject) || string.IsNullOrWhiteSpace(Description))
                 {
-                    StatusMessage = Strings.ErrComplaintFields;
+                    ErrorMessage = Strings.ErrComplaintFields;
                     return;
                 }
 
@@ -539,8 +643,8 @@ namespace MilkWala.ViewModels
                     CustomerId = customer.Id,
                     CustomerName = customer.Name,
                     Category = SelectedCategory,
-                    Subject = Subject,
-                    Description = Description,
+                    Subject = Subject.Trim(),
+                    Description = Description.Trim(),
                     Status = ComplaintStatus.Open,
                     CreatedAt = DateTime.Now
                 };

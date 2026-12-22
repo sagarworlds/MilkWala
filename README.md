@@ -29,7 +29,7 @@
 - **Delivery Management**: Daily delivery checklist with 1-tap `Delivered` / `Skipped` marking and GPS/proof options.
 - **Farmer Procurement & Fat% Ledger**: Log raw milk purchases from farmers, test **Fat %** and **SNF %**, calculate rates automatically (`Base ₹35 + Fat% * ₹2.0`), add farmers, and pay them (oldest purchases are settled first). Every payment is kept in a payment history, newest first.
 - **Inventory & Expense Manager**: Track morning/evening stock balance against distributed milk, and record operational expenses (Fuel, Salary, Packaging, Maintenance).
-- **Routes & Delivery Staff**: Add routes, add delivery people (they sign in with their mobile number and the Delivery role), rename a route or change its area, change who delivers a route, and move customers between routes. A route that still has customers cannot be deleted. A delivery person can be deactivated (they can no longer sign in) and brought back; someone who still runs a route must hand it over first.
+- **Routes & Delivery Staff**: Add routes, add delivery people (they sign in with their mobile number and the Delivery role), rename a route or change its area, change who delivers a route, and move customers between routes. A route that still has customers cannot be deleted. A delivery person can be deactivated (they no longer see or mark any deliveries) and brought back; someone who still runs a route must hand it over first.
 - **Complaint Desk**: See every customer complaint, start work, and close it with a written answer (or reopen it).
 - **Analytics & Financial Reports**: Total sales revenue, litres sold, cash/UPI collections, net profit metrics, and a "milk needed tomorrow" forecast.
 

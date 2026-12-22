@@ -371,5 +371,22 @@ namespace MilkWala.Localization
         public static string FmtStmtDues => Translations.Get(AppLanguage.Code, nameof(FmtStmtDues));
         public static string StmtThanks => Translations.Get(AppLanguage.Code, nameof(StmtThanks));
         public static string FmtDeactivateStaffConfirm => Translations.Get(AppLanguage.Code, nameof(FmtDeactivateStaffConfirm));
+        public static string ErrSnfRange => Translations.Get(AppLanguage.Code, nameof(ErrSnfRange));
+        public static string ErrLitresPositive => Translations.Get(AppLanguage.Code, nameof(ErrLitresPositive));
+        public static string ErrVacationDateOrder => Translations.Get(AppLanguage.Code, nameof(ErrVacationDateOrder));
+        public static string ErrVacationPast => Translations.Get(AppLanguage.Code, nameof(ErrVacationPast));
+        public static string ErrAccountInactive => Translations.Get(AppLanguage.Code, nameof(ErrAccountInactive));
+        public static string ErrDeliveryNotOnRoute => Translations.Get(AppLanguage.Code, nameof(ErrDeliveryNotOnRoute));
+        public static string ErrHolidayCannotChange => Translations.Get(AppLanguage.Code, nameof(ErrHolidayCannotChange));
+        public static string ErrProductUnavailable => Translations.Get(AppLanguage.Code, nameof(ErrProductUnavailable));
+        public static string ErrExpenseAmountPositive => Translations.Get(AppLanguage.Code, nameof(ErrExpenseAmountPositive));
+        public static string FmtBusinessSummary => Translations.Get(AppLanguage.Code, nameof(FmtBusinessSummary));
+        public static string FmtMilkNeededTomorrow => Translations.Get(AppLanguage.Code, nameof(FmtMilkNeededTomorrow));
+        public static string NoDeliveryScheduledToday => Translations.Get(AppLanguage.Code, nameof(NoDeliveryScheduledToday));
+        public static string PendingDelivery => Translations.Get(AppLanguage.Code, nameof(PendingDelivery));
+        public static string StoreScheduledTomorrow => Translations.Get(AppLanguage.Code, nameof(StoreScheduledTomorrow));
+        public static string TestedSnf => Translations.Get(AppLanguage.Code, nameof(TestedSnf));
+        public static string FmtVendorResponse => Translations.Get(AppLanguage.Code, nameof(FmtVendorResponse));
+        public static string FmtTodayDeliverySummary => Translations.Get(AppLanguage.Code, nameof(FmtTodayDeliverySummary));
     }
 }
