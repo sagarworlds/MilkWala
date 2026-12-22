@@ -14,8 +14,8 @@
             <VerticalStackLayout Spacing="16">
 
                 <Label Text="{x:Static loc:Strings.DeliveryRoutes}" FontSize="18" FontAttributes="Bold" TextColor="#0F172A"/>
-                <CollectionView ItemsSource="{Binding Routes}">
-                    <CollectionView.ItemTemplate>
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Routes}">
+                    <BindableLayout.ItemTemplate>
                         <DataTemplate>
                             <Border StrokeShape="RoundRectangle 12" BackgroundColor="White" Stroke="#E2E8F0" Padding="12" Margin="0,4">
                                 <Grid ColumnDefinitions="*, Auto">
@@ -35,8 +35,8 @@
                                 </Grid>
                             </Border>
                         </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
 
                 <!-- Add a route -->
                 <Border StrokeShape="RoundRectangle 16" BackgroundColor="White" Stroke="#E2E8F0" Padding="16">

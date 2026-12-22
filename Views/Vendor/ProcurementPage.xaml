@@ -10,138 +10,139 @@
     <Grid RowDefinitions="Auto, *">
         <controls:SyncHeaderView Grid.Row="0"/>
 
-        <ScrollView Grid.Row="1" Padding="16">
-            <VerticalStackLayout Spacing="16">
+        <!-- The list scrolls the whole page, so rows are reused; the rest of the page is its header and footer. -->
+        <CollectionView Grid.Row="1" Margin="16,0" ItemsSource="{Binding Procurements}">
+            <CollectionView.Header>
+                <VerticalStackLayout Spacing="16" Padding="0,16">
+                    <!-- Log Procurement Form -->
+                    <Border StrokeShape="RoundRectangle 16" BackgroundColor="White" Stroke="#E2E8F0" Padding="16">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="{x:Static loc:Strings.FarmerMilkPurchaseFatTest}" FontSize="16" FontAttributes="Bold" TextColor="#0F172A"/>
 
-                <!-- Log Procurement Form -->
-                <Border StrokeShape="RoundRectangle 16" BackgroundColor="White" Stroke="#E2E8F0" Padding="16">
-                    <VerticalStackLayout Spacing="12">
-                        <Label Text="{x:Static loc:Strings.FarmerMilkPurchaseFatTest}" FontSize="16" FontAttributes="Bold" TextColor="#0F172A"/>
+                            <Label Text="{x:Static loc:Strings.SelectFarmerSupplier}" FontSize="12" TextColor="#475569"/>
+                            <Picker ItemsSource="{Binding Suppliers}" ItemDisplayBinding="{Binding Name}" SelectedItem="{Binding SelectedSupplier}" BackgroundColor="#F1F5F9" TextColor="#0F172A"/>
 
-                        <Label Text="{x:Static loc:Strings.SelectFarmerSupplier}" FontSize="12" TextColor="#475569"/>
-                        <Picker ItemsSource="{Binding Suppliers}" ItemDisplayBinding="{Binding Name}" SelectedItem="{Binding SelectedSupplier}" BackgroundColor="#F1F5F9" TextColor="#0F172A"/>
+                            <Grid ColumnDefinitions="*, *, *" ColumnSpacing="8">
+                                <VerticalStackLayout Grid.Column="0">
+                                    <Label Text="{x:Static loc:Strings.ProcuredLitres}" FontSize="11" TextColor="#64748B"/>
+                                    <Entry Text="{Binding LitresProcured}" Keyboard="Numeric" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
+                                </VerticalStackLayout>
 
-                        <Grid ColumnDefinitions="*, *, *" ColumnSpacing="8">
-                            <VerticalStackLayout Grid.Column="0">
-                                <Label Text="{x:Static loc:Strings.ProcuredLitres}" FontSize="11" TextColor="#64748B"/>
-                                <Entry Text="{Binding LitresProcured}" Keyboard="Numeric" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
-                            </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Column="1">
+                                    <Label Text="{x:Static loc:Strings.TestedFat}" FontSize="11" TextColor="#64748B"/>
+                                    <Entry Text="{Binding FatPercent}" Keyboard="Numeric" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
+                                </VerticalStackLayout>
 
-                            <VerticalStackLayout Grid.Column="1">
-                                <Label Text="{x:Static loc:Strings.TestedFat}" FontSize="11" TextColor="#64748B"/>
-                                <Entry Text="{Binding FatPercent}" Keyboard="Numeric" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
-                            </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Column="2">
+                                    <Label Text="{x:Static loc:Strings.TestedSnf}" FontSize="11" TextColor="#64748B"/>
+                                    <Entry Text="{Binding SnfPercent}" Keyboard="Numeric" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
+                                </VerticalStackLayout>
+                            </Grid>
 
-                            <VerticalStackLayout Grid.Column="2">
-                                <Label Text="{x:Static loc:Strings.TestedSnf}" FontSize="11" TextColor="#64748B"/>
-                                <Entry Text="{Binding SnfPercent}" Keyboard="Numeric" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
-                            </VerticalStackLayout>
-                        </Grid>
+                            <Grid ColumnDefinitions="*, *" ColumnSpacing="8">
+                                <VerticalStackLayout Grid.Column="0">
+                                    <Label Text="{x:Static loc:Strings.CalculatedRateLitre}" FontSize="11" TextColor="#64748B"/>
+                                    <Label Text="{Binding CalculatedRate, Converter={StaticResource CurrencyFormatConverter}}" FontSize="16" FontAttributes="Bold" TextColor="#0EA5E9"/>
+                                </VerticalStackLayout>
 
-                        <Grid ColumnDefinitions="*, *" ColumnSpacing="8">
-                            <VerticalStackLayout Grid.Column="0">
-                                <Label Text="{x:Static loc:Strings.CalculatedRateLitre}" FontSize="11" TextColor="#64748B"/>
-                                <Label Text="{Binding CalculatedRate, Converter={StaticResource CurrencyFormatConverter}}" FontSize="16" FontAttributes="Bold" TextColor="#0EA5E9"/>
-                            </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Column="1">
+                                    <Label Text="{x:Static loc:Strings.TotalPurchaseAmount}" FontSize="11" TextColor="#64748B"/>
+                                    <Label Text="{Binding TotalProcurementAmount, Converter={StaticResource CurrencyFormatConverter}}" FontSize="16" FontAttributes="Bold" TextColor="#10B981"/>
+                                </VerticalStackLayout>
+                            </Grid>
 
-                            <VerticalStackLayout Grid.Column="1">
-                                <Label Text="{x:Static loc:Strings.TotalPurchaseAmount}" FontSize="11" TextColor="#64748B"/>
-                                <Label Text="{Binding TotalProcurementAmount, Converter={StaticResource CurrencyFormatConverter}}" FontSize="16" FontAttributes="Bold" TextColor="#10B981"/>
-                            </VerticalStackLayout>
-                        </Grid>
+                            <Button Text="{x:Static loc:Strings.RecordMilkPurchase}" Command="{Binding RecordProcurementCommand}" BackgroundColor="#10B981" TextColor="White" FontAttributes="Bold" CornerRadius="8" HeightRequest="44"/>
+                        </VerticalStackLayout>
+                    </Border>
 
-                        <Button Text="{x:Static loc:Strings.RecordMilkPurchase}" Command="{Binding RecordProcurementCommand}" BackgroundColor="#10B981" TextColor="White" FontAttributes="Bold" CornerRadius="8" HeightRequest="44"/>
+                    <!-- Pay the selected farmer -->
+                    <Border StrokeShape="RoundRectangle 16" BackgroundColor="White" Stroke="#E2E8F0" Padding="16">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="{x:Static loc:Strings.PayFarmer}" FontSize="16" FontAttributes="Bold" TextColor="#0F172A"/>
+                            <Label Text="{Binding SelectedSupplierOutstanding, Converter={StaticResource CurrencyFormatConverter}, StringFormat={x:Static loc:Strings.FmtOwedToFarmer}}"
+                                   FontSize="13" TextColor="#EF4444" FontAttributes="Bold"/>
+                            <Label Text="{x:Static loc:Strings.AmountToPayNowOldestPurchases}" FontSize="11" TextColor="#64748B"/>
+                            <Entry Text="{Binding PayoutAmount}" Keyboard="Numeric" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
+                            <Button Text="{x:Static loc:Strings.RecordPayment}" Command="{Binding PaySupplierCommand}" BackgroundColor="#0EA5E9" TextColor="White" FontAttributes="Bold" CornerRadius="8" HeightRequest="44"/>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- Register a new farmer -->
+                    <Border StrokeShape="RoundRectangle 16" BackgroundColor="White" Stroke="#E2E8F0" Padding="16">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="{x:Static loc:Strings.AddFarmerSupplier}" FontSize="16" FontAttributes="Bold" TextColor="#0F172A"/>
+                            <Entry Text="{Binding NewSupplierName}" Placeholder="{x:Static loc:Strings.FarmerOrFarmName}" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
+                            <Entry Text="{Binding NewSupplierMobile}" Placeholder="{x:Static loc:Strings.MobileNumber}" Keyboard="Telephone" MaxLength="20" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
+                            <Picker ItemsSource="{Binding AvailableMilkTypes}" ItemDisplayBinding="{Binding ., Converter={StaticResource EnumTextConverter}}" SelectedItem="{Binding NewSupplierMilkType}" BackgroundColor="#F1F5F9" TextColor="#0F172A"/>
+                            <Grid ColumnDefinitions="*, *" ColumnSpacing="8">
+                                <VerticalStackLayout Grid.Column="0">
+                                    <Label Text="{x:Static loc:Strings.UsualFat}" FontSize="11" TextColor="#64748B"/>
+                                    <Entry Text="{Binding NewSupplierFatPercent}" Keyboard="Numeric" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
+                                </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Column="1">
+                                    <Label Text="{x:Static loc:Strings.UsualRateLitre}" FontSize="11" TextColor="#64748B"/>
+                                    <Entry Text="{Binding NewSupplierRate}" Keyboard="Numeric" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
+                                </VerticalStackLayout>
+                            </Grid>
+                            <Button Text="{x:Static loc:Strings.AddFarmer}" Command="{Binding AddSupplierCommand}" BackgroundColor="#10B981" TextColor="White" FontAttributes="Bold" CornerRadius="8" HeightRequest="44"/>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- What has been paid to farmers, newest first -->
+                    <Label Text="{x:Static loc:Strings.PaymentHistoryTitle}" FontSize="16" FontAttributes="Bold" TextColor="#1E293B" Margin="0,8,0,0"/>
+                    <Label Text="{x:Static loc:Strings.NoPaymentsYet}" IsVisible="{Binding HasNoPayments}" FontSize="12" TextColor="#94A3B8"/>
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Payments}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate>
+                                <Border StrokeShape="RoundRectangle 12" BackgroundColor="White" Stroke="#E2E8F0" Padding="12" Margin="0,4">
+                                    <Grid ColumnDefinitions="*, Auto">
+                                        <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                            <Label Text="{Binding SupplierName}" FontSize="14" FontAttributes="Bold" TextColor="#0F172A"/>
+                                            <Label Text="{Binding PurchasesSettled, StringFormat={x:Static loc:Strings.FmtPurchasesSettled}}" FontSize="12" TextColor="#64748B"/>
+                                            <Label Text="{Binding Date, StringFormat='{0:dd MMM yyyy, hh:mm tt}'}" FontSize="11" TextColor="#94A3B8"/>
+                                        </VerticalStackLayout>
+                                        <Label Grid.Column="1" Text="{Binding Amount, Converter={StaticResource CurrencyFormatConverter}}" FontSize="14" FontAttributes="Bold" TextColor="#10B981" VerticalOptions="Center"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
                     </VerticalStackLayout>
-                </Border>
 
-                <!-- Pay the selected farmer -->
-                <Border StrokeShape="RoundRectangle 16" BackgroundColor="White" Stroke="#E2E8F0" Padding="16">
-                    <VerticalStackLayout Spacing="12">
-                        <Label Text="{x:Static loc:Strings.PayFarmer}" FontSize="16" FontAttributes="Bold" TextColor="#0F172A"/>
-                        <Label Text="{Binding SelectedSupplierOutstanding, Converter={StaticResource CurrencyFormatConverter}, StringFormat={x:Static loc:Strings.FmtOwedToFarmer}}"
-                               FontSize="13" TextColor="#EF4444" FontAttributes="Bold"/>
-                        <Label Text="{x:Static loc:Strings.AmountToPayNowOldestPurchases}" FontSize="11" TextColor="#64748B"/>
-                        <Entry Text="{Binding PayoutAmount}" Keyboard="Numeric" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
-                        <Button Text="{x:Static loc:Strings.RecordPayment}" Command="{Binding PaySupplierCommand}" BackgroundColor="#0EA5E9" TextColor="White" FontAttributes="Bold" CornerRadius="8" HeightRequest="44"/>
-                    </VerticalStackLayout>
-                </Border>
-
-                <!-- Register a new farmer -->
-                <Border StrokeShape="RoundRectangle 16" BackgroundColor="White" Stroke="#E2E8F0" Padding="16">
-                    <VerticalStackLayout Spacing="12">
-                        <Label Text="{x:Static loc:Strings.AddFarmerSupplier}" FontSize="16" FontAttributes="Bold" TextColor="#0F172A"/>
-                        <Entry Text="{Binding NewSupplierName}" Placeholder="{x:Static loc:Strings.FarmerOrFarmName}" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
-                        <Entry Text="{Binding NewSupplierMobile}" Placeholder="{x:Static loc:Strings.MobileNumber}" Keyboard="Telephone" MaxLength="20" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
-                        <Picker ItemsSource="{Binding AvailableMilkTypes}" ItemDisplayBinding="{Binding ., Converter={StaticResource EnumTextConverter}}" SelectedItem="{Binding NewSupplierMilkType}" BackgroundColor="#F1F5F9" TextColor="#0F172A"/>
-                        <Grid ColumnDefinitions="*, *" ColumnSpacing="8">
-                            <VerticalStackLayout Grid.Column="0">
-                                <Label Text="{x:Static loc:Strings.UsualFat}" FontSize="11" TextColor="#64748B"/>
-                                <Entry Text="{Binding NewSupplierFatPercent}" Keyboard="Numeric" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
-                            </VerticalStackLayout>
-                            <VerticalStackLayout Grid.Column="1">
-                                <Label Text="{x:Static loc:Strings.UsualRateLitre}" FontSize="11" TextColor="#64748B"/>
-                                <Entry Text="{Binding NewSupplierRate}" Keyboard="Numeric" BackgroundColor="#F8FAFC" TextColor="#0F172A"/>
-                            </VerticalStackLayout>
-                        </Grid>
-                        <Button Text="{x:Static loc:Strings.AddFarmer}" Command="{Binding AddSupplierCommand}" BackgroundColor="#10B981" TextColor="White" FontAttributes="Bold" CornerRadius="8" HeightRequest="44"/>
-                    </VerticalStackLayout>
-                </Border>
-
-                <!-- What has been paid to farmers, newest first -->
-                <Label Text="{x:Static loc:Strings.PaymentHistoryTitle}" FontSize="16" FontAttributes="Bold" TextColor="#1E293B" Margin="0,8,0,0"/>
-                <Label Text="{x:Static loc:Strings.NoPaymentsYet}" IsVisible="{Binding HasNoPayments}" FontSize="12" TextColor="#94A3B8"/>
-                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Payments}">
-                    <BindableLayout.ItemTemplate>
-                        <DataTemplate>
-                            <Border StrokeShape="RoundRectangle 12" BackgroundColor="White" Stroke="#E2E8F0" Padding="12" Margin="0,4">
-                                <Grid ColumnDefinitions="*, Auto">
-                                    <VerticalStackLayout Grid.Column="0" Spacing="2">
-                                        <Label Text="{Binding SupplierName}" FontSize="14" FontAttributes="Bold" TextColor="#0F172A"/>
-                                        <Label Text="{Binding PurchasesSettled, StringFormat={x:Static loc:Strings.FmtPurchasesSettled}}" FontSize="12" TextColor="#64748B"/>
-                                        <Label Text="{Binding Date, StringFormat='{0:dd MMM yyyy, hh:mm tt}'}" FontSize="11" TextColor="#94A3B8"/>
-                                    </VerticalStackLayout>
-                                    <Label Grid.Column="1" Text="{Binding Amount, Converter={StaticResource CurrencyFormatConverter}}" FontSize="14" FontAttributes="Bold" TextColor="#10B981" VerticalOptions="Center"/>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </BindableLayout.ItemTemplate>
+                    <!-- Purchase History Ledger -->
+                    <Label Text="{x:Static loc:Strings.ProcurementHistoryLedger}" FontSize="16" FontAttributes="Bold" TextColor="#1E293B" Margin="0,8,0,0"/>
                 </VerticalStackLayout>
+            </CollectionView.Header>
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <Border StrokeShape="RoundRectangle 12" BackgroundColor="White" Stroke="#E2E8F0" Padding="12" Margin="0,4">
+                        <Grid ColumnDefinitions="*, Auto">
+                            <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                <Label Text="{Binding SupplierName}" FontSize="14" FontAttributes="Bold" TextColor="#0F172A"/>
+                                <Label FontSize="12" TextColor="#64748B">
+                                    <Label.Text>
+                                        <MultiBinding StringFormat="{x:Static loc:Strings.FmtFatSnf}">
+                                            <Binding Path="FatPercent"/>
+                                            <Binding Path="SnfPercent"/>
+                                        </MultiBinding>
+                                    </Label.Text>
+                                </Label>
+                                <Label Text="{Binding Date, StringFormat='{0:dd MMM yyyy, hh:mm tt}'}" FontSize="11" TextColor="#94A3B8"/>
+                            </VerticalStackLayout>
 
-                <!-- Purchase History Ledger -->
-                <Label Text="{x:Static loc:Strings.ProcurementHistoryLedger}" FontSize="16" FontAttributes="Bold" TextColor="#1E293B" Margin="0,8,0,0"/>
-
-                <CollectionView ItemsSource="{Binding Procurements}">
-                    <CollectionView.ItemTemplate>
-                        <DataTemplate>
-                            <Border StrokeShape="RoundRectangle 12" BackgroundColor="White" Stroke="#E2E8F0" Padding="12" Margin="0,4">
-                                <Grid ColumnDefinitions="*, Auto">
-                                    <VerticalStackLayout Grid.Column="0" Spacing="2">
-                                        <Label Text="{Binding SupplierName}" FontSize="14" FontAttributes="Bold" TextColor="#0F172A"/>
-                                        <Label FontSize="12" TextColor="#64748B">
-                                            <Label.Text>
-                                                <MultiBinding StringFormat="{x:Static loc:Strings.FmtFatSnf}">
-                                                    <Binding Path="FatPercent"/>
-                                                    <Binding Path="SnfPercent"/>
-                                                </MultiBinding>
-                                            </Label.Text>
-                                        </Label>
-                                        <Label Text="{Binding Date, StringFormat='{0:dd MMM yyyy, hh:mm tt}'}" FontSize="11" TextColor="#94A3B8"/>
-                                    </VerticalStackLayout>
-
-                                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
-                                        <Label Text="{Binding Litres, StringFormat={x:Static loc:Strings.FmtLitres}}" FontSize="14" FontAttributes="Bold" TextColor="#0EA5E9" HorizontalOptions="End"/>
-                                        <Label Text="{Binding TotalAmount, Converter={StaticResource CurrencyFormatConverter}}" FontSize="13" FontAttributes="Bold" TextColor="#10B981" HorizontalOptions="End"/>
-                                        <Label Text="{Binding IsPaid, Converter={StaticResource BoolToTextConverter}, ConverterParameter={x:Static loc:Strings.BoolPaidDue}}"
-                                               TextColor="{Binding IsPaid, Converter={StaticResource BoolToColorConverter}, ConverterParameter='#10B981|#F59E0B'}"
-                                               FontSize="11" FontAttributes="Bold" HorizontalOptions="End"/>
-                                    </VerticalStackLayout>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
-
-            </VerticalStackLayout>
-        </ScrollView>
+                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                <Label Text="{Binding Litres, StringFormat={x:Static loc:Strings.FmtLitres}}" FontSize="14" FontAttributes="Bold" TextColor="#0EA5E9" HorizontalOptions="End"/>
+                                <Label Text="{Binding TotalAmount, Converter={StaticResource CurrencyFormatConverter}}" FontSize="13" FontAttributes="Bold" TextColor="#10B981" HorizontalOptions="End"/>
+                                <Label Text="{Binding IsPaid, Converter={StaticResource BoolToTextConverter}, ConverterParameter={x:Static loc:Strings.BoolPaidDue}}"
+                                       TextColor="{Binding IsPaid, Converter={StaticResource BoolToColorConverter}, ConverterParameter='#10B981|#F59E0B'}"
+                                       FontSize="11" FontAttributes="Bold" HorizontalOptions="End"/>
+                            </VerticalStackLayout>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+            <CollectionView.Footer>
+                <BoxView HeightRequest="16" Color="Transparent"/>
+            </CollectionView.Footer>
+        </CollectionView>
     </Grid>
 </ContentPage>

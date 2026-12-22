@@ -65,8 +65,8 @@
                 <Label Text="{Binding TomorrowLabel}" FontSize="18" FontAttributes="Bold" TextColor="#0F172A" Margin="0,8,0,0"/>
                 <Border StrokeShape="RoundRectangle 16" BackgroundColor="White" Stroke="#E2E8F0" Padding="16">
                     <VerticalStackLayout Spacing="10">
-                        <CollectionView ItemsSource="{Binding TomorrowDemand}">
-                            <CollectionView.ItemTemplate>
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding TomorrowDemand}">
+                            <BindableLayout.ItemTemplate>
                                 <DataTemplate>
                                     <Grid ColumnDefinitions="*, Auto" Padding="0,4">
                                         <VerticalStackLayout Grid.Column="0">
@@ -85,8 +85,8 @@
                                                FontSize="16" FontAttributes="Bold" TextColor="#0EA5E9" VerticalOptions="Center"/>
                                     </Grid>
                                 </DataTemplate>
-                            </CollectionView.ItemTemplate>
-                        </CollectionView>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
                         <BoxView HeightRequest="1" Color="#E2E8F0"/>
                         <Grid ColumnDefinitions="*, Auto">
                             <Label Text="{x:Static loc:Strings.TotalToHaveReady}" FontSize="13" TextColor="#475569"/>

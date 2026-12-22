@@ -10,74 +10,75 @@
     <Grid RowDefinitions="Auto, *">
         <controls:SyncHeaderView Grid.Row="0"/>
 
-        <ScrollView Grid.Row="1" Padding="16">
-            <VerticalStackLayout Spacing="16">
+        <!-- The list scrolls the whole page, so rows are reused; the rest of the page is its header and footer. -->
+        <CollectionView Grid.Row="1" Margin="16,0" ItemsSource="{Binding PendingDeliveriesList}">
+            <CollectionView.Header>
+                <VerticalStackLayout Spacing="16" Padding="0,16">
+                    <!-- Key Metrics Grid -->
+                    <Grid ColumnDefinitions="*, *" RowDefinitions="Auto, Auto" RowSpacing="12" ColumnSpacing="12">
+                        <Border Grid.Row="0" Grid.Column="0" StrokeShape="RoundRectangle 16" BackgroundColor="#0F172A" Padding="16" StrokeThickness="0">
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="{x:Static loc:Strings.TotalCustomers}" FontSize="12" TextColor="#94A3B8"/>
+                                <Label Text="{Binding TotalCustomers}" FontSize="24" FontAttributes="Bold" TextColor="White"/>
+                            </VerticalStackLayout>
+                        </Border>
 
-                <!-- Key Metrics Grid -->
-                <Grid ColumnDefinitions="*, *" RowDefinitions="Auto, Auto" RowSpacing="12" ColumnSpacing="12">
-                    <Border Grid.Row="0" Grid.Column="0" StrokeShape="RoundRectangle 16" BackgroundColor="#0F172A" Padding="16" StrokeThickness="0">
-                        <VerticalStackLayout Spacing="4">
-                            <Label Text="{x:Static loc:Strings.TotalCustomers}" FontSize="12" TextColor="#94A3B8"/>
-                            <Label Text="{Binding TotalCustomers}" FontSize="24" FontAttributes="Bold" TextColor="White"/>
-                        </VerticalStackLayout>
-                    </Border>
+                        <Border Grid.Row="0" Grid.Column="1" StrokeShape="RoundRectangle 16" BackgroundColor="#0EA5E9" Padding="16" StrokeThickness="0">
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="{x:Static loc:Strings.TodaySDeliveries}" FontSize="12" TextColor="#E0F2FE"/>
+                                <Label Text="{Binding TodaysTotalDeliveries}" FontSize="24" FontAttributes="Bold" TextColor="White"/>
+                            </VerticalStackLayout>
+                        </Border>
 
-                    <Border Grid.Row="0" Grid.Column="1" StrokeShape="RoundRectangle 16" BackgroundColor="#0EA5E9" Padding="16" StrokeThickness="0">
-                        <VerticalStackLayout Spacing="4">
-                            <Label Text="{x:Static loc:Strings.TodaySDeliveries}" FontSize="12" TextColor="#E0F2FE"/>
-                            <Label Text="{Binding TodaysTotalDeliveries}" FontSize="24" FontAttributes="Bold" TextColor="White"/>
-                        </VerticalStackLayout>
-                    </Border>
+                        <Border Grid.Row="1" Grid.Column="0" StrokeShape="RoundRectangle 16" BackgroundColor="#10B981" Padding="16" StrokeThickness="0">
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="{x:Static loc:Strings.TodaySCollection}" FontSize="12" TextColor="#D1FAE5"/>
+                                <Label Text="{Binding TodayCollection, Converter={StaticResource CurrencyFormatConverter}}" FontSize="20" FontAttributes="Bold" TextColor="White"/>
+                            </VerticalStackLayout>
+                        </Border>
 
-                    <Border Grid.Row="1" Grid.Column="0" StrokeShape="RoundRectangle 16" BackgroundColor="#10B981" Padding="16" StrokeThickness="0">
-                        <VerticalStackLayout Spacing="4">
-                            <Label Text="{x:Static loc:Strings.TodaySCollection}" FontSize="12" TextColor="#D1FAE5"/>
-                            <Label Text="{Binding TodayCollection, Converter={StaticResource CurrencyFormatConverter}}" FontSize="20" FontAttributes="Bold" TextColor="White"/>
-                        </VerticalStackLayout>
-                    </Border>
+                        <Border Grid.Row="1" Grid.Column="1" StrokeShape="RoundRectangle 16" BackgroundColor="#EF4444" Padding="16" StrokeThickness="0">
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="{x:Static loc:Strings.Outstanding}" FontSize="12" TextColor="#FEE2E2"/>
+                                <Label Text="{Binding TotalOutstandingAmount, Converter={StaticResource CurrencyFormatConverter}}" FontSize="20" FontAttributes="Bold" TextColor="White"/>
+                            </VerticalStackLayout>
+                        </Border>
+                    </Grid>
 
-                    <Border Grid.Row="1" Grid.Column="1" StrokeShape="RoundRectangle 16" BackgroundColor="#EF4444" Padding="16" StrokeThickness="0">
-                        <VerticalStackLayout Spacing="4">
-                            <Label Text="{x:Static loc:Strings.Outstanding}" FontSize="12" TextColor="#FEE2E2"/>
-                            <Label Text="{Binding TotalOutstandingAmount, Converter={StaticResource CurrencyFormatConverter}}" FontSize="20" FontAttributes="Bold" TextColor="White"/>
-                        </VerticalStackLayout>
-                    </Border>
-                </Grid>
+                    <!-- Pending Deliveries Checklist -->
+                    <Grid ColumnDefinitions="*, Auto" Margin="0,8,0,0">
+                        <Label Grid.Column="0" Text="{x:Static loc:Strings.PendingDeliveriesToday}" FontSize="16" FontAttributes="Bold" TextColor="#1E293B"/>
+                        <Label Grid.Column="1" Text="{Binding PendingDeliveriesCount, StringFormat={x:Static loc:Strings.FmtLeft}}" FontSize="13" TextColor="#F59E0B" FontAttributes="Bold"/>
+                    </Grid>
+                </VerticalStackLayout>
+            </CollectionView.Header>
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <Border StrokeShape="RoundRectangle 12" BackgroundColor="White" Stroke="#E2E8F0" Padding="12" Margin="0,4">
+                        <Grid ColumnDefinitions="*, Auto">
+                            <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                <Label Text="{Binding CustomerName}" FontSize="14" FontAttributes="Bold" TextColor="#0F172A"/>
+                                <Label Text="{Binding Address}" FontSize="11" TextColor="#64748B" MaxLines="1"/>
+                                <Label FontSize="12" TextColor="#0EA5E9" FontAttributes="Bold">
+                                    <Label.Text>
+                                        <MultiBinding StringFormat="{x:Static loc:Strings.FmtMilkLitres}">
+                                            <Binding Path="MilkType" Converter="{StaticResource EnumTextConverter}"/>
+                                            <Binding Path="QuantityLitres"/>
+                                        </MultiBinding>
+                                    </Label.Text>
+                                </Label>
+                            </VerticalStackLayout>
 
-                <!-- Pending Deliveries Checklist -->
-                <Grid ColumnDefinitions="*, Auto" Margin="0,8,0,0">
-                    <Label Grid.Column="0" Text="{x:Static loc:Strings.PendingDeliveriesToday}" FontSize="16" FontAttributes="Bold" TextColor="#1E293B"/>
-                    <Label Grid.Column="1" Text="{Binding PendingDeliveriesCount, StringFormat={x:Static loc:Strings.FmtLeft}}" FontSize="13" TextColor="#F59E0B" FontAttributes="Bold"/>
-                </Grid>
-
-                <CollectionView ItemsSource="{Binding PendingDeliveriesList}">
-                    <CollectionView.ItemTemplate>
-                        <DataTemplate>
-                            <Border StrokeShape="RoundRectangle 12" BackgroundColor="White" Stroke="#E2E8F0" Padding="12" Margin="0,4">
-                                <Grid ColumnDefinitions="*, Auto">
-                                    <VerticalStackLayout Grid.Column="0" Spacing="2">
-                                        <Label Text="{Binding CustomerName}" FontSize="14" FontAttributes="Bold" TextColor="#0F172A"/>
-                                        <Label Text="{Binding Address}" FontSize="11" TextColor="#64748B" MaxLines="1"/>
-                                        <Label FontSize="12" TextColor="#0EA5E9" FontAttributes="Bold">
-                                            <Label.Text>
-                                                <MultiBinding StringFormat="{x:Static loc:Strings.FmtMilkLitres}">
-                                                    <Binding Path="MilkType" Converter="{StaticResource EnumTextConverter}"/>
-                                                    <Binding Path="QuantityLitres"/>
-                                                </MultiBinding>
-                                            </Label.Text>
-                                        </Label>
-                                    </VerticalStackLayout>
-
-                                    <Border Grid.Column="1" StrokeShape="RoundRectangle 8" Padding="10,4" BackgroundColor="#F59E0B" VerticalOptions="Center">
-                                        <Label Text="{x:Static loc:Strings.Pending}" FontSize="12" TextColor="White" FontAttributes="Bold"/>
-                                    </Border>
-                                </Grid>
+                            <Border Grid.Column="1" StrokeShape="RoundRectangle 8" Padding="10,4" BackgroundColor="#F59E0B" VerticalOptions="Center">
+                                <Label Text="{x:Static loc:Strings.Pending}" FontSize="12" TextColor="White" FontAttributes="Bold"/>
                             </Border>
-                        </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
-
-            </VerticalStackLayout>
-        </ScrollView>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+            <CollectionView.Footer>
+                <BoxView HeightRequest="16" Color="Transparent"/>
+            </CollectionView.Footer>
+        </CollectionView>
     </Grid>
 </ContentPage>

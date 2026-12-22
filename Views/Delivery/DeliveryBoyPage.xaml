@@ -10,76 +10,77 @@
     <Grid RowDefinitions="Auto, *">
         <controls:SyncHeaderView Grid.Row="0"/>
 
-        <ScrollView Grid.Row="1" Padding="16">
-            <VerticalStackLayout Spacing="16">
+        <!-- The list scrolls the whole page, so rows are reused; the rest of the page is its header and footer. -->
+        <CollectionView Grid.Row="1" Margin="16,0" ItemsSource="{Binding RouteDeliveries}">
+            <CollectionView.Header>
+                <VerticalStackLayout Spacing="16" Padding="0,16">
+                    <!-- Assigned Route Card -->
+                    <Border StrokeShape="RoundRectangle 16" BackgroundColor="#0F172A" Padding="16" StrokeThickness="0">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="{x:Static loc:Strings.AssignedDeliveryRoute}" FontSize="12" TextColor="#94A3B8"/>
+                            <Label Text="{Binding AssignedRouteName}" FontSize="18" FontAttributes="Bold" TextColor="White"/>
 
-                <!-- Assigned Route Card -->
-                <Border StrokeShape="RoundRectangle 16" BackgroundColor="#0F172A" Padding="16" StrokeThickness="0">
-                    <VerticalStackLayout Spacing="6">
-                        <Label Text="{x:Static loc:Strings.AssignedDeliveryRoute}" FontSize="12" TextColor="#94A3B8"/>
-                        <Label Text="{Binding AssignedRouteName}" FontSize="18" FontAttributes="Bold" TextColor="White"/>
+                            <Grid ColumnDefinitions="*, *" Margin="0,8,0,0">
+                                <Label Grid.Column="0" Text="{Binding CompletedDeliveries, StringFormat={x:Static loc:Strings.FmtCompleted}}" FontSize="13" TextColor="#10B981" FontAttributes="Bold"/>
+                                <Label Grid.Column="1" Text="{Binding TotalPendingDeliveries, StringFormat={x:Static loc:Strings.FmtPendingCount}}" FontSize="13" TextColor="#F59E0B" FontAttributes="Bold"/>
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
 
-                        <Grid ColumnDefinitions="*, *" Margin="0,8,0,0">
-                            <Label Grid.Column="0" Text="{Binding CompletedDeliveries, StringFormat={x:Static loc:Strings.FmtCompleted}}" FontSize="13" TextColor="#10B981" FontAttributes="Bold"/>
-                            <Label Grid.Column="1" Text="{Binding TotalPendingDeliveries, StringFormat={x:Static loc:Strings.FmtPendingCount}}" FontSize="13" TextColor="#F59E0B" FontAttributes="Bold"/>
-                        </Grid>
-                    </VerticalStackLayout>
-                </Border>
-
-                <!-- Customer Delivery Sequence List -->
-                <Label Text="{x:Static loc:Strings.DeliveryRouteSequence}" FontSize="16" FontAttributes="Bold" TextColor="#1E293B" Margin="0,8,0,0"/>
-
-                <CollectionView ItemsSource="{Binding RouteDeliveries}">
-                    <CollectionView.ItemTemplate>
-                        <DataTemplate>
-                            <Border StrokeShape="RoundRectangle 16" BackgroundColor="White" Stroke="#E2E8F0" Padding="16" Margin="0,4">
-                                <VerticalStackLayout Spacing="10">
-                                    <Grid ColumnDefinitions="*, Auto">
-                                        <VerticalStackLayout Grid.Column="0">
-                                            <Label Text="{Binding CustomerName}" FontSize="16" FontAttributes="Bold" TextColor="#0F172A"/>
-                                            <Label Text="{Binding Address}" FontSize="12" TextColor="#64748B"/>
-                                            <Label Text="{Binding Notes}" FontSize="12" TextColor="#8B5CF6" FontAttributes="Bold"
-                                                   IsVisible="{Binding Notes, Converter={StaticResource StringHasTextConverter}}"/>
-                                        </VerticalStackLayout>
-
-                                        <Border Grid.Column="1" StrokeShape="RoundRectangle 12" Padding="8,4"
-                                                BackgroundColor="{Binding Status, Converter={StaticResource StatusToColorConverter}}">
-                                            <Label Text="{Binding Status, Converter={StaticResource EnumTextConverter}}" FontSize="12" TextColor="White" FontAttributes="Bold"/>
-                                        </Border>
-                                    </Grid>
-
-                                    <Grid ColumnDefinitions="*, Auto">
-                                        <Label Grid.Column="0" FontSize="13" TextColor="#0EA5E9" FontAttributes="Bold">
-                                            <Label.Text>
-                                                <MultiBinding StringFormat="{x:Static loc:Strings.FmtMilkColonLitres}">
-                                                    <Binding Path="MilkType" Converter="{StaticResource EnumTextConverter}"/>
-                                                    <Binding Path="QuantityLitres"/>
-                                                </MultiBinding>
-                                            </Label.Text>
-                                        </Label>
-                                        <Label Grid.Column="1" Text="{x:Static loc:Strings.T1TapMark}" FontSize="11" TextColor="#94A3B8"/>
-                                    </Grid>
-
-                                    <Grid ColumnDefinitions="*, *" ColumnSpacing="8">
-                                        <Button Grid.Column="0" Text="{x:Static loc:Strings.Delivered2}"
-                                                Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.MarkDeliveredCommand}"
-                                                CommandParameter="{Binding .}"
-                                                IsEnabled="{Binding Status, Converter={StaticResource IsNotHolidayConverter}}"
-                                                BackgroundColor="#10B981" TextColor="White" CornerRadius="8" HeightRequest="40"/>
-
-                                        <Button Grid.Column="1" Text="{x:Static loc:Strings.Skip}"
-                                                Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.MarkSkippedCommand}"
-                                                CommandParameter="{Binding .}"
-                                                IsEnabled="{Binding Status, Converter={StaticResource IsNotHolidayConverter}}"
-                                                BackgroundColor="#F59E0B" TextColor="White" CornerRadius="8" HeightRequest="40"/>
-                                    </Grid>
+                    <!-- Customer Delivery Sequence List -->
+                    <Label Text="{x:Static loc:Strings.DeliveryRouteSequence}" FontSize="16" FontAttributes="Bold" TextColor="#1E293B" Margin="0,8,0,0"/>
+                </VerticalStackLayout>
+            </CollectionView.Header>
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <Border StrokeShape="RoundRectangle 16" BackgroundColor="White" Stroke="#E2E8F0" Padding="16" Margin="0,4">
+                        <VerticalStackLayout Spacing="10">
+                            <Grid ColumnDefinitions="*, Auto">
+                                <VerticalStackLayout Grid.Column="0">
+                                    <Label Text="{Binding CustomerName}" FontSize="16" FontAttributes="Bold" TextColor="#0F172A"/>
+                                    <Label Text="{Binding Address}" FontSize="12" TextColor="#64748B"/>
+                                    <Label Text="{Binding Notes}" FontSize="12" TextColor="#8B5CF6" FontAttributes="Bold"
+                                           IsVisible="{Binding Notes, Converter={StaticResource StringHasTextConverter}}"/>
                                 </VerticalStackLayout>
-                            </Border>
-                        </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
 
-            </VerticalStackLayout>
-        </ScrollView>
+                                <Border Grid.Column="1" StrokeShape="RoundRectangle 12" Padding="8,4"
+                                        BackgroundColor="{Binding Status, Converter={StaticResource StatusToColorConverter}}">
+                                    <Label Text="{Binding Status, Converter={StaticResource EnumTextConverter}}" FontSize="12" TextColor="White" FontAttributes="Bold"/>
+                                </Border>
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*, Auto">
+                                <Label Grid.Column="0" FontSize="13" TextColor="#0EA5E9" FontAttributes="Bold">
+                                    <Label.Text>
+                                        <MultiBinding StringFormat="{x:Static loc:Strings.FmtMilkColonLitres}">
+                                            <Binding Path="MilkType" Converter="{StaticResource EnumTextConverter}"/>
+                                            <Binding Path="QuantityLitres"/>
+                                        </MultiBinding>
+                                    </Label.Text>
+                                </Label>
+                                <Label Grid.Column="1" Text="{x:Static loc:Strings.T1TapMark}" FontSize="11" TextColor="#94A3B8"/>
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*, *" ColumnSpacing="8">
+                                <Button Grid.Column="0" Text="{x:Static loc:Strings.Delivered2}"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.MarkDeliveredCommand}"
+                                        CommandParameter="{Binding .}"
+                                        IsEnabled="{Binding Status, Converter={StaticResource IsNotHolidayConverter}}"
+                                        BackgroundColor="#10B981" TextColor="White" CornerRadius="8" HeightRequest="40"/>
+
+                                <Button Grid.Column="1" Text="{x:Static loc:Strings.Skip}"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.MarkSkippedCommand}"
+                                        CommandParameter="{Binding .}"
+                                        IsEnabled="{Binding Status, Converter={StaticResource IsNotHolidayConverter}}"
+                                        BackgroundColor="#F59E0B" TextColor="White" CornerRadius="8" HeightRequest="40"/>
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+            <CollectionView.Footer>
+                <BoxView HeightRequest="16" Color="Transparent"/>
+            </CollectionView.Footer>
+        </CollectionView>
     </Grid>
 </ContentPage>

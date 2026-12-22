@@ -10,56 +10,57 @@
     <Grid RowDefinitions="Auto, *">
         <controls:SyncHeaderView Grid.Row="0"/>
 
-        <ScrollView Grid.Row="1" Padding="16">
-            <VerticalStackLayout Spacing="16">
+        <!-- The list scrolls the whole page, so rows are reused; the rest of the page is its header and footer. -->
+        <CollectionView Grid.Row="1" Margin="16,0" ItemsSource="{Binding DairyProducts}">
+            <!-- Product catalog, two per row. Orders follow in the footer. -->
+            <CollectionView.ItemsLayout>
+                <GridItemsLayout Orientation="Vertical" Span="2" HorizontalItemSpacing="8" VerticalItemSpacing="8"/>
+            </CollectionView.ItemsLayout>
+            <CollectionView.Header>
+                <VerticalStackLayout Spacing="16" Padding="0,16">
+                    <Label Text="{x:Static loc:Strings.FreshDairyProductsStore}" FontSize="18" FontAttributes="Bold" TextColor="#0F172A"/>
+                </VerticalStackLayout>
+            </CollectionView.Header>
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <Border StrokeShape="RoundRectangle 16" BackgroundColor="White" Stroke="#E2E8F0" Padding="12">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="{Binding Name}" FontSize="14" FontAttributes="Bold" TextColor="#0F172A"/>
+                            <Label Text="{Binding Unit}" FontSize="11" TextColor="#94A3B8"/>
+                            <Label Text="{Binding Price, Converter={StaticResource CurrencyFormatConverter}}" FontSize="15" FontAttributes="Bold" TextColor="#0EA5E9"/>
 
-                <Label Text="{x:Static loc:Strings.FreshDairyProductsStore}" FontSize="18" FontAttributes="Bold" TextColor="#0F172A"/>
+                            <Button Text="{x:Static loc:Strings.AddToBag}"
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.OrderProductCommand}"
+                                    CommandParameter="{Binding .}"
+                                    BackgroundColor="#10B981" TextColor="White" FontSize="12" CornerRadius="8" HeightRequest="36" Margin="0,4,0,0"/>
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+            <CollectionView.Footer>
+                <VerticalStackLayout Spacing="16" Padding="0,16">
+                    <!-- My Orders List -->
+                    <Label Text="{x:Static loc:Strings.MyScheduledStoreDeliveries}" FontSize="16" FontAttributes="Bold" TextColor="#1E293B" Margin="0,8,0,0"/>
 
-                <!-- Products Catalog Grid -->
-                <CollectionView ItemsSource="{Binding DairyProducts}">
-                    <CollectionView.ItemsLayout>
-                        <GridItemsLayout Orientation="Vertical" Span="2" HorizontalItemSpacing="8" VerticalItemSpacing="8"/>
-                    </CollectionView.ItemsLayout>
-                    <CollectionView.ItemTemplate>
-                        <DataTemplate>
-                            <Border StrokeShape="RoundRectangle 16" BackgroundColor="White" Stroke="#E2E8F0" Padding="12">
-                                <VerticalStackLayout Spacing="6">
-                                    <Label Text="{Binding Name}" FontSize="14" FontAttributes="Bold" TextColor="#0F172A"/>
-                                    <Label Text="{Binding Unit}" FontSize="11" TextColor="#94A3B8"/>
-                                    <Label Text="{Binding Price, Converter={StaticResource CurrencyFormatConverter}}" FontSize="15" FontAttributes="Bold" TextColor="#0EA5E9"/>
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding MyStoreOrders}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate>
+                                <Border StrokeShape="RoundRectangle 12" BackgroundColor="White" Stroke="#E2E8F0" Padding="12" Margin="0,4">
+                                    <Grid ColumnDefinitions="*, Auto">
+                                        <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                            <Label Text="{Binding ProductName}" FontSize="14" FontAttributes="Bold" TextColor="#0F172A"/>
+                                            <Label Text="{Binding Status, Converter={StaticResource StoreOrderStatusConverter}}" FontSize="11" TextColor="#10B981"/>
+                                            <Label Text="{Binding OrderDate, StringFormat='{0:dd MMM yyyy}'}" FontSize="11" TextColor="#94A3B8"/>
+                                        </VerticalStackLayout>
 
-                                    <Button Text="{x:Static loc:Strings.AddToBag}"
-                                            Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.OrderProductCommand}"
-                                            CommandParameter="{Binding .}"
-                                            BackgroundColor="#10B981" TextColor="White" FontSize="12" CornerRadius="8" HeightRequest="36" Margin="0,4,0,0"/>
-                                </VerticalStackLayout>
-                            </Border>
-                        </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
-
-                <!-- My Orders List -->
-                <Label Text="{x:Static loc:Strings.MyScheduledStoreDeliveries}" FontSize="16" FontAttributes="Bold" TextColor="#1E293B" Margin="0,8,0,0"/>
-
-                <CollectionView ItemsSource="{Binding MyStoreOrders}">
-                    <CollectionView.ItemTemplate>
-                        <DataTemplate>
-                            <Border StrokeShape="RoundRectangle 12" BackgroundColor="White" Stroke="#E2E8F0" Padding="12" Margin="0,4">
-                                <Grid ColumnDefinitions="*, Auto">
-                                    <VerticalStackLayout Grid.Column="0" Spacing="2">
-                                        <Label Text="{Binding ProductName}" FontSize="14" FontAttributes="Bold" TextColor="#0F172A"/>
-                                        <Label Text="{Binding Status, Converter={StaticResource StoreOrderStatusConverter}}" FontSize="11" TextColor="#10B981"/>
-                                        <Label Text="{Binding OrderDate, StringFormat='{0:dd MMM yyyy}'}" FontSize="11" TextColor="#94A3B8"/>
-                                    </VerticalStackLayout>
-
-                                    <Label Grid.Column="1" Text="{Binding TotalPrice, Converter={StaticResource CurrencyFormatConverter}}" FontSize="15" FontAttributes="Bold" TextColor="#0EA5E9" VerticalOptions="Center"/>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
-
-            </VerticalStackLayout>
-        </ScrollView>
+                                        <Label Grid.Column="1" Text="{Binding TotalPrice, Converter={StaticResource CurrencyFormatConverter}}" FontSize="15" FontAttributes="Bold" TextColor="#0EA5E9" VerticalOptions="Center"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </CollectionView.Footer>
+        </CollectionView>
     </Grid>
 </ContentPage>

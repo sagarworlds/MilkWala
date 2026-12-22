@@ -27,8 +27,8 @@
                 <Label Text="{x:Static loc:Strings.NoBackupsYet}" FontSize="12" TextColor="#94A3B8"
                        IsVisible="{Binding HasBackups, Converter={StaticResource InverseBoolConverter}}"/>
 
-                <CollectionView ItemsSource="{Binding BackupFiles}">
-                    <CollectionView.ItemTemplate>
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding BackupFiles}">
+                    <BindableLayout.ItemTemplate>
                         <DataTemplate>
                             <Border StrokeShape="RoundRectangle 12" BackgroundColor="White" Stroke="#E2E8F0" Padding="12" Margin="0,4">
                                 <VerticalStackLayout Spacing="8">
@@ -53,8 +53,8 @@
                                 </VerticalStackLayout>
                             </Border>
                         </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
 
             </VerticalStackLayout>
         </ScrollView>
